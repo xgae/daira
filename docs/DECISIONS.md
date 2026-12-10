@@ -6,3 +6,7 @@ One-line index of decisions. The controlling specification is `docs/MASTER_PROMP
 - D-02: R0 is limited to the event-driven digital kernel, gates, tests, and console demo (Master Brief §11).
 - D-03: `packages/core` stays independent of browser and DOM APIs (Master Brief §6.1 and §5).
 - D-04: Human commits use each contributor's own GitHub noreply identity; no AI co-author trailer by default (Master Brief §16.5).
+- D-05: Oscillation tests use a **seeded** self-inverting loop (`gate('NOT', ['U1'], 'U1')` + `seed('U1', 0)`). From X power-up every R0 loop settles (X is a fixed point of all gates), so a genuine oscillator requires a known 0/1 seed. The kernel therefore exposes `seed(net, value)` as the power-up value of a gate-output net (T-0001).
+- D-06: The "deliberately wrong table" requirement is satisfied by the `WRONG_AND_4X` fixture (4-input AND, row 10 flipped to 1) embedded in the test file as a mutation canary, plus a real break/restore run recorded in `docs/STATUS.md`. No separate TEST_PLAN.md in R0 (T-0001).
+- D-07: Auto-generated gate net names (`U1`, `U2`, …) must never collide with existing gate outputs or primary inputs; the kernel skips taken names (T-0001 bug found and fixed by the known-answer tests).
+- D-08: The public GitHub remote is `xgae/daira` (created via `gh repo create`), agreed by the human; agent branches are pushed there and merged by a human (T-0001 session).
