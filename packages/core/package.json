@@ -1,0 +1,11 @@
+{
+  "name": "@daira/core",
+  "version": "0.0.0-private",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  }
+}
