@@ -1,50 +1,39 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel implemented and verified on Fajer's machine; demo prints the AND truth table through the real kernel.  
-**Last updated:** 2026-12-10
+**State:** T-0001 kernel verified (32/32 tests); T-0001b relaxed Node engines to `>=22` and added Ubuntu CI; remediation cards T-0002..T-0007 queued.  
+**Last updated:** 2026-12-25
 
 ## Baseline
-- Environment on Fajer's Windows machine: Node **v22.22.0**, npm 10.9.4, git 2.56.1.
-- **Engine mismatch (recorded, not changed):** the repo pins `engines: node >=22.23.5 <23` and `.npmrc` sets `engine-strict=true`, so plain `npm install` fails with EBADENGINE on Node 22.22.0. Workaround used: `npm install --engine-strict=false` (38 packages, 0 vulnerabilities). `package-lock.json` was committed in the bootstrap commit; use `npm ci` for later installs. Do not change `engines`/`.npmrc` without an ADR.
-- Baseline `npm run check` was green before implementation (typecheck + vitest, no tests yet).
+- Environment: Windows, Node **v22.22.0**, npm 10.9.4, git 2.56.1.
+- `engines.node` is now `>=22` (D-09); `.npmrc` keeps `engine-strict=true`. `npm ci` succeeds on Node 22.22.0 (38 packages, 0 vulnerabilities).
+- Remote: `origin` = `https://github.com/xgae/daira.git`; commit identity `xgae <xgae@users.noreply.github.com>`.
 
 ## Done
-- [x] R0 repository rules and minimal package skeleton prepared (bootstrap commit `bb79647` on `main`).
-- [x] Master Brief copied to `docs/MASTER_PROMPT.md`.
-- [x] First R0 Task Card drafted.
-- [x] `packages/core/src/values.ts` — 4-valued gate evaluators (NOT/AND/OR/XOR/NOR/NAND/XNOR) with controlling-value and X/Z semantics.
-- [x] `packages/core/src/priority-queue.ts` — `MinHeap` with caller-supplied comparator; event key `(time, delta, seq)` gives deterministic insertion-order tiebreak.
-- [x] `packages/core/src/kernel.ts` — event-driven `DigitalKernel`: `primaryInput`, `gate` (auto- or explicit naming, collision-safe), `setInput`, `seed` (gate-output power-up value), `run`/`runUntil`, `settledValue`, `oscillating`, `oscillatingNets`, `diagnostics`. Delta cap counts **delta depth**, not event count; cap exceeded + detection on → freeze loop nets at `X`, record `W_OSCILLATION`, downstream controlling values still resolve (`AND(X,0)=0`).
-- [x] `packages/core/test/kernel.test.ts` — 32 known-answer tests written **before** implementation: hand-derived tables for all 7 gates (2/3/4-input), X/Z and controlling-value cases, mutation canary (`WRONG_AND_4X`, row 10 flipped), oscillation/delta-cap tests, MinHeap ordering tests, determinism tests, demo-shaped API test.
-- [x] `packages/core/src/demo.ts` — builds an AND netlist and drives all four two-input rows through the kernel one per time step; prints the table. No direct gate-evaluator calls.
-- [x] `npm run check` green: typecheck + **32/32 tests pass**.
-- [x] Mutation run: deliberately broke AND (4-input row `[0,1,0,1]` → wrongly 1, matching `WRONG_AND_4X[10]`), `npx vitest run` failed exactly 2 tests (`AND, 4 inputs` table + mutation canary) for the intended reason; restored, re-ran green (32/32).
-- [x] `npm run demo` prints the AND truth table and self-checks it:
-  ```
-  AND truth table (driven through the event-driven kernel):
-    A  B  |  AND
-    0  0  |  0
-    0  1  |  0
-    1  0  |  0
-    1  1  |  1
-
-  OK — all four rows match the expected AND table.
-  ```
+- [x] R0 rules and skeleton (bootstrap `bb79647` on `main`), Master Brief, first Task Card.
+- [x] T-0001 kernel + gates + known-answer tests + AND demo (commit `8596933` on `agent/T-0001-fajer`, PR #1 open):
+  - files `values.ts`, `priority-queue.ts`, `kernel.ts`, `demo.ts`, `kernel.test.ts` (32 tests).
+  - `npm run check`: typecheck + 32/32 pass.
+  - mutation: AND row 10 flipped → exactly 2 tests failed; restored → green.
+  - `npm run demo`: prints four-row AND table through real kernel, self-check OK.
+- [x] T-0001b Node engines + CI (branch `agent/T-0001b-node-ci`):
+  - `package.json` and lockfile root engines `node: ">=22"`; `.github/workflows/ci.yml` runs ubuntu-latest, Node 22, `npm ci`, `npm run check` (actions pinned by full SHA).
+  - `npm ci` on Node v22.22.0: 38 packages, 0 vulnerabilities.
+  - `npm run check`: typecheck + 32/32 pass.
+- [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Push T-0001 work to the GitHub remote and complete the human commit step.
+- [ ] Remediation sequence T-0002..T-0007 (next: T-0002 values arity / resolution / heap comparator).
 
 ## Next
-1. Commit T-0001 on `agent/T-0001-fajer` as `xgae <xgae@users.noreply.github.com>`; open the pull request (a human merges, not the agent).
-2. Later sessions: decide the Node 22 EOL ADR; probe FreeLLMAPI/OpenCode tool-calling.
+1. Execute T-0002, T-0003, T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
+2. Human merges PR #1 and each remediation PR (agent never self-merges).
 
 ## Known issues / not verified
-- Engine mismatch: local Node 22.22.0 < pinned 22.23.5; install required `--engine-strict=false`. `npm ci` on this machine would hit the same EBADENGINE; use the same flag or bump the local Node.
-- `packages/core/package.json` `main` points to `dist/index.js`, but no `index.ts` exists in R0 (out of card scope; do not add).
-- No GitHub Actions workflow exists; do not require a CI status check until one does.
-- Node 22 is Maintenance LTS (EOL 2027-04-30); team must decide by ADR whether to move before the v1.0 window.
-- Remote/repository creation status: see "Needs the human" below and the commit/push step in In progress.
+- CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
+- `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
+- `kernel.test.ts` is 421 lines; do not grow it (new tests go in new files).
+- Remediation branches are stacked on the previous card until PRs merge in order.
 
 ## Needs the human
-- Confirm the GitHub remote to push to (public `xgae/daira` was agreed) and merge the T-0001 pull request.
+- Merge PR #1 (`agent/T-0001-fajer`), then the remediation PRs as they open.

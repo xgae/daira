@@ -3,7 +3,7 @@
 | ID | Task | Owner | Status | Branch |
 | --- | --- | --- | --- | --- |
 | T-0001 | R0 event-driven kernel, four-state logic, gates, and console demo | Fajer | in review (verified locally, 32/32 tests; PR #1 open pending human merge) | `agent/T-0001-fajer` |
-| T-0001b | Relax Node engine to `>=22` and add minimal CI fast check | Fajer | in progress | `agent/T-0001b-node-ci` |
+| T-0001b | Relax Node engine to `>=22` and add minimal CI fast check | Fajer | in review (verified locally; pending push/PR + human merge) | `agent/T-0001b-node-ci` |
 | T-0002 | Value arity validation, driver resolution, required heap comparator | Fajer | todo | `agent/T-0002-values` |
 | T-0003 | Kernel validation, duplicate names, topology freeze | Fajer | todo | `agent/T-0003-kernel-validation` |
 | T-0004 | Loop-aware delta cap and global event budget | Fajer | todo | `agent/T-0004-oscillation` |
