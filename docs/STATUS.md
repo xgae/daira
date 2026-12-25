@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 validation; T-0004 loop-aware cap + budget; T-0005 always-on oscillation + unfreeze complete (114/114 tests); T-0006..T-0007 queued.  
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 validation; T-0004 loop-aware cap + budget; T-0005 always-on + unfreeze; T-0006 complete gate tables (122/122 tests); T-0007 queued.  
 **Last updated:** 2026-12-25
 
 ## Baseline
@@ -40,14 +40,18 @@
   - replaced detection-off test in `kernel.test.ts` (376 lines); added NAND `Q=NAND(EN,Q)` unfreeze flow and unrelated-loop-stays-frozen test in `kernel-oscillation.test.ts`.
   - `npm run check`: typecheck + **114/114 tests pass** (4 files).
   - mutation: disabled `unfreezeReachableFrom` call; NAND unfreeze test failed (1); restored → green 114/114.
+- [x] T-0006 complete gate tables (branch `agent/T-0006-gate-tables`):
+  - new `gates-tables.test.ts` (8 tests): hand-written AND-2, OR-2, NOR-4, NAND-4, XNOR-4 tables; XNOR = NOT(XOR) cross-check for widths 2, 3, 4 with hand tables.
+  - `npm run check`: typecheck + **122/122 tests pass** (5 files).
+  - mutation: changed XNOR parity to odd in `values.ts`; `npx vitest run packages/core/test/gates-tables.test.ts` failed exactly 4 intended tests (XNOR-4 + 3 cross-checks); restored; `npm run check` green 122/122.
 - [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Remediation sequence T-0006..T-0007 (next: T-0006 missing gate tables).
+- [ ] Remediation sequence T-0007 (next: T-0007 demo exit code).
 
 ## Next
-1. Execute T-0006, T-0007 in order (branches stacked until merged).
-2. Human merges PR #1..#5 and each remediation PR (agent never self-merges).
+1. Execute T-0007 (branch stacked until merged).
+2. Human merges PR #1..#6 and the T-0007 PR (agent never self-merges).
 
 ## Known issues / not verified
 - CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
