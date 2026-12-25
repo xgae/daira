@@ -13,7 +13,8 @@
  * `W_OSCILLATION`, and lets downstream controlling values still resolve
  * (e.g. `AND(X, 0) = 0`).
  */
-import { evaluateGate, type GateKind, type Val } from './values.js';
+import { assertGateArity, evaluateGate, type GateKind, type Val } from './values.js';
+import { DairaError } from './errors.js';
 import { MinHeap, type Compare } from './priority-queue.js';
 
 export type { GateKind } from './values.js';
@@ -47,6 +48,21 @@ interface Gate {
 const eventCmp: Compare<Event> = (a, b) =>
   a.time - b.time || a.delta - b.delta || a.seq - b.seq;
 
+function assertValidValue(value: unknown): asserts value is Val {
+  if (value !== 0 && value !== 1 && value !== 'X' && value !== 'Z') {
+    throw new DairaError('E_BAD_VALUE', `invalid digital value: ${String(value)}`);
+  }
+}
+
+function assertValidTime(time: number, operation: string): void {
+  if (!Number.isFinite(time) || time < 0) {
+    throw new DairaError(
+      'E_BAD_TIME',
+      `${operation}: time must be a finite number >= 0; got ${String(time)}`,
+    );
+  }
+}
+
 export class DigitalKernel {
   private readonly values = new Map<string, Val>();
   private readonly seeds = new Map<string, Val>();
@@ -60,13 +76,18 @@ export class DigitalKernel {
   private seqCounter = 0;
   private gateCounter = 0;
   private inited = false;
+  private horizon = 0;
   private oscillationRecorded = false;
 
   private readonly deltaCap: number;
   private readonly oscillationDetection: boolean;
 
   constructor(options: KernelOptions = {}) {
-    this.deltaCap = options.deltaCap ?? DEFAULT_DELTA_CAP;
+    const deltaCap = options.deltaCap ?? DEFAULT_DELTA_CAP;
+    if (!Number.isInteger(deltaCap) || deltaCap < 1) {
+      throw new DairaError('E_BAD_VALUE', `deltaCap must be a positive integer; got ${String(deltaCap)}`);
+    }
+    this.deltaCap = deltaCap;
     this.oscillationDetection = options.oscillationDetection ?? true;
   }
 
@@ -82,6 +103,10 @@ export class DigitalKernel {
 
   /** Register a net as a primary input. Returns the net name. */
   primaryInput(name: string): string {
+    this.assertTopologyMutable('primaryInput');
+    if (this.primaries.has(name) || this.gates.has(name)) {
+      throw new DairaError('E_DUPLICATE_NET', `primaryInput: net "${name}" is already defined`);
+    }
     this.primaries.add(name);
     return name;
   }
@@ -92,6 +117,11 @@ export class DigitalKernel {
    * `U<n>` and is returned as the gate's output net.
    */
   gate(kind: GateKind, inputs: readonly string[], name?: string): string {
+    this.assertTopologyMutable('gate');
+    assertGateArity(kind, inputs.length);
+    if (name !== undefined && (this.gates.has(name) || this.primaries.has(name))) {
+      throw new DairaError('E_DUPLICATE_NET', `gate: net "${name}" is already defined`);
+    }
     const output = name ?? this.nextAutoName();
     this.gates.set(output, { kind, inputs: [...inputs], output });
     for (const input of inputs) {
@@ -100,6 +130,15 @@ export class DigitalKernel {
       else this.dependents.set(input, [output]);
     }
     return output;
+  }
+
+  private assertTopologyMutable(operation: string): void {
+    if (this.inited) {
+      throw new DairaError(
+        'E_TOPOLOGY_FROZEN',
+        `${operation}: topology is frozen after the first run/runUntil; rebuild the kernel to edit`,
+      );
+    }
   }
 
   /**
@@ -117,13 +156,23 @@ export class DigitalKernel {
 
   /** Set the power-up value of a net (before the simulation runs). */
   seed(name: string, value: Val): void {
+    this.assertTopologyMutable('seed');
+    assertValidValue(value);
     this.seeds.set(name, value);
   }
 
   /** Schedule a primary input to take `value` at simulation time `time`. */
   setInput(name: string, value: Val, time: number): void {
     if (!this.primaries.has(name)) {
-      throw new Error(`setInput: "${name}" is not a registered primary input`);
+      throw new DairaError('E_UNKNOWN_NET', `setInput: "${name}" is not a registered primary input`);
+    }
+    assertValidValue(value);
+    assertValidTime(time, 'setInput');
+    if (time < this.horizon) {
+      throw new DairaError(
+        'E_BAD_TIME',
+        `setInput: time ${time} is before simulation horizon ${this.horizon}`,
+      );
     }
     this.queue.push({ kind: 'input', net: name, value, time, delta: 0, seq: this.seqCounter++ });
   }
@@ -135,6 +184,13 @@ export class DigitalKernel {
 
   /** Run the simulation, processing all events with time < `time`. */
   runUntil(time: number): void {
+    assertValidTime(time, 'runUntil');
+    if (time <= this.horizon) {
+      throw new DairaError(
+        'E_BAD_TIME',
+        `runUntil: time ${time} must be greater than simulation horizon ${this.horizon}`,
+      );
+    }
     this.pump(time);
   }
 
@@ -158,7 +214,12 @@ export class DigitalKernel {
       const top = this.queue.peek();
       if (top === undefined) break;
       if (limitTime !== undefined && top.time >= limitTime) break;
-      this.process(this.queue.pop()!);
+      const event = this.queue.pop()!;
+      this.process(event);
+      if (event.time > this.horizon) this.horizon = event.time;
+    }
+    if (limitTime !== undefined && limitTime > this.horizon) {
+      this.horizon = limitTime;
     }
   }
 

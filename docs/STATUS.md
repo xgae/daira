@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 value arity, driver resolution, and heap comparator complete (67/67 tests); T-0003..T-0007 queued.  
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 kernel validation complete (104/104 tests); T-0004..T-0007 queued.  
 **Last updated:** 2026-12-25
 
 ## Baseline
@@ -25,14 +25,19 @@
   - new `values.test.ts` (34 tests: hand-written resolution table, arity matrix, wrong-case canary); renamed the two misleading driver tests in `kernel.test.ts` (377 lines, non-replaced assertions kept).
   - `npm run check`: typecheck + **67/67 tests pass** (2 files).
   - mutation: `0+1 → 0` in `resolveDrivers` failed exactly 4 intended tests; restored → green 67/67.
+- [x] T-0003 kernel validation (branch `agent/T-0003-kernel-validation`):
+  - `kernel.ts`: duplicate/colliding names (`E_DUPLICATE_NET`), topology frozen after first run/runUntil (`E_TOPOLOGY_FROZEN`), gate arity at registration, `deltaCap` positive integer (`E_BAD_VALUE`), time horizon validation (`E_BAD_TIME`), value validation (`E_BAD_VALUE`), unknown primary (`E_UNKNOWN_NET`).
+  - new `kernel-validation.test.ts` (37 tests, code-based assertions); all existing tests kept.
+  - `npm run check`: typecheck + **104/104 tests pass** (3 files).
+  - mutation: disabled topology-freeze guard; exactly 2 intended tests failed; restored → green 104/104.
 - [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Remediation sequence T-0003..T-0007 (next: T-0003 kernel validation).
+- [ ] Remediation sequence T-0004..T-0007 (next: T-0004 loop-aware cap + event budget).
 
 ## Next
-1. Execute T-0003, T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
-2. Human merges PR #1, #2, and each remediation PR (agent never self-merges).
+1. Execute T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
+2. Human merges PR #1, #2, #3 and each remediation PR (agent never self-merges).
 
 ## Known issues / not verified
 - CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
