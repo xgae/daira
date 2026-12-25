@@ -1,37 +1,44 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** Repository bootstrap prepared; R0 kernel not yet implemented or verified.  
-**Last updated:** 2026-12-10
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 value arity, driver resolution, and heap comparator complete (67/67 tests); T-0003..T-0007 queued.  
+**Last updated:** 2026-12-25
 
 ## Baseline
-- This starter was assembled from the approved Master Brief.
-- No project code has been run on Fajer's Windows machine.
-- No GitHub repository, remote, branch protection, or collaborator invitation has been created from this environment.
-- `package-lock.json` is intentionally not fabricated; generate it on the project machine with `npm install` and commit it after review.
+- Environment: Windows, Node **v22.22.0**, npm 10.9.4, git 2.56.1.
+- `engines.node` is now `>=22` (D-09); `.npmrc` keeps `engine-strict=true`. `npm ci` succeeds on Node 22.22.0 (38 packages, 0 vulnerabilities).
+- Remote: `origin` = `https://github.com/xgae/daira.git`; commit identity `xgae <xgae@users.noreply.github.com>`.
 
 ## Done
-- [x] R0 repository rules and minimal package skeleton prepared.
-- [x] Master Brief copied to `docs/MASTER_PROMPT.md`.
-- [x] First R0 Task Card drafted.
+- [x] R0 rules and skeleton (bootstrap `bb79647` on `main`), Master Brief, first Task Card.
+- [x] T-0001 kernel + gates + known-answer tests + AND demo (commit `8596933` on `agent/T-0001-fajer`, PR #1 open):
+  - files `values.ts`, `priority-queue.ts`, `kernel.ts`, `demo.ts`, `kernel.test.ts` (32 tests).
+  - `npm run check`: typecheck + 32/32 pass.
+  - mutation: AND row 10 flipped → exactly 2 tests failed; restored → green.
+  - `npm run demo`: prints four-row AND table through real kernel, self-check OK.
+- [x] T-0001b Node engines + CI (branch `agent/T-0001b-node-ci`):
+  - `package.json` and lockfile root engines `node: ">=22"`; `.github/workflows/ci.yml` runs ubuntu-latest, Node 22, `npm ci`, `npm run check` (actions pinned by full SHA).
+  - `npm ci` on Node v22.22.0: 38 packages, 0 vulnerabilities.
+  - `npm run check`: typecheck + 32/32 pass.
+- [x] T-0002 values + heap comparator (branch `agent/T-0002-values`):
+  - new `errors.ts` (`DairaError` with typed codes); `values.ts` adds `resolveDrivers()` and arity validation (`E_BAD_ARITY`); `MinHeap` requires a comparator.
+  - new `values.test.ts` (34 tests: hand-written resolution table, arity matrix, wrong-case canary); renamed the two misleading driver tests in `kernel.test.ts` (377 lines, non-replaced assertions kept).
+  - `npm run check`: typecheck + **67/67 tests pass** (2 files).
+  - mutation: `0+1 → 0` in `resolveDrivers` failed exactly 4 intended tests; restored → green 67/67.
+- [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Install and verify Node 22.23.5, Git, GitHub CLI, and OpenCode on each contributor machine.
-- [ ] Initialize Git with each human's own identity and create the GitHub remote.
-- [ ] Execute Task Card T-0001: event-driven kernel and gates.
+- [ ] Remediation sequence T-0003..T-0007 (next: T-0003 kernel validation).
 
 ## Next
-1. Generate `package-lock.json` locally and run `npm run check`.
-2. Create the GitHub repository and push the bootstrap commit.
-3. Create `agent/T-0001-fajer`, then run the R0 kickoff with `auto:architect`.
+1. Execute T-0003, T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
+2. Human merges PR #1, #2, and each remediation PR (agent never self-merges).
 
 ## Known issues / not verified
-- No kernel implementation or known-answer tests exist yet.
-- No `npm run demo` implementation exists yet; it is part of T-0001.
-- No GitHub Actions workflow exists yet; do not require a CI status check until the actual workflow check name exists.
-- Node 22 is Maintenance LTS with a scheduled 2027-04-30 end-of-life; the brief specifies Node 22, so this starter follows it, but the team should decide by ADR whether to move to Node 26 before the v1.0 window.
-- FreeLLMAPI chains and OpenCode tool-calling have not been probed on the human's machine.
+- CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
+- `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
+- `kernel.test.ts` is 377 lines (shrunk from 421); do not grow it (new tests go in new files).
+- Remediation branches are stacked on the previous card until PRs merge in order.
 
 ## Needs the human
-- GitHub organisation name and two contributor GitHub usernames.
-- GitHub noreply email copied from account settings.
+- Merge PR #1 (`agent/T-0001-fajer`), then the remediation PRs as they open.
