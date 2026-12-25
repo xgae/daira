@@ -87,12 +87,8 @@ const XNOR_3X: Bit[] = [1, 0, 0, 1, 0, 1, 1, 0];
 const WRONG_AND_4X: Bit[] = [...AND_4X];
 WRONG_AND_4X[10] = 1; // deliberate error: AND with any 0 input is 0, not 1
 
-describe('values: driver resolution on a net', () => {
-  test('resolution is observable through a gate input driven by primary inputs', () => {
-    // Two primary inputs cannot drive one net directly in R0 (a net has one
-    // driver: a source or a gate output), so resolution is verified through
-    // the Z case: a gate output with no source drivers is not reachable from
-    // primary inputs; instead check the source semantics directly.
+describe('primary inputs: single-driver source values', () => {
+  test('a primary input can be driven to Z', () => {
     const k = new DigitalKernel();
     k.primaryInput('A');
     k.setInput('A', 'Z', 0);
@@ -100,18 +96,7 @@ describe('values: driver resolution on a net', () => {
     expect(k.settledValue('A')).toBe('Z');
   });
 
-  test('resolution of multiple drivers is covered by values.resolve unit expectations', () => {
-    // Hand-written resolution table:
-    //   [Z, Z] -> Z        (all high-impedance)
-    //   [0, Z] -> 0        (0 dominates Z)
-    //   [1, Z] -> 1        (1 dominates Z)
-    //   [0, 1] -> X        (fighting drivers)
-    //   [X, 0] -> 0        (controlling value beats unknown)
-    //   [X, 1] -> 1        (controlling value beats unknown)
-    //   [X, Z] -> X        (unknown beats high-impedance)
-    // In R0 each net has at most one driver (one source or one gate output),
-    // so multi-driver resolution is pinned by a regression check on the
-    // documented rule through the public API: setting a source to X reads X.
+  test('a primary input can be driven to X', () => {
     const k = new DigitalKernel();
     k.primaryInput('A');
     k.setInput('A', 'X', 0);
@@ -351,6 +336,10 @@ describe('priority queue: deterministic ordering', () => {
     const got: number[] = [];
     while (h.size > 0) got.push(h.pop()[2]);
     expect(got).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  test('a comparator is required', () => {
+    expect(() => new MinHeap<number>(undefined as never)).toThrow(TypeError);
   });
 });
 

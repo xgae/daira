@@ -9,17 +9,15 @@
 
 export type Compare<T> = (a: T, b: T) => number;
 
-/** Numeric comparator for the default (ascending) case. */
-export function compareNumbers(a: number, b: number): number {
-  return a - b;
-}
-
 export class MinHeap<T> {
   private readonly items: T[] = [];
   private readonly cmp: Compare<T>;
 
-  constructor(cmp?: Compare<T>) {
-    this.cmp = cmp ?? ((a, b) => (a as unknown as number) - (b as unknown as number));
+  constructor(cmp: Compare<T>) {
+    if (typeof cmp !== 'function') {
+      throw new TypeError('MinHeap requires a comparator function');
+    }
+    this.cmp = cmp;
   }
 
   get size(): number {

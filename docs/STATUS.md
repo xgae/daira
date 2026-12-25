@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel verified (32/32 tests); T-0001b relaxed Node engines to `>=22` and added Ubuntu CI; remediation cards T-0002..T-0007 queued.  
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 value arity, driver resolution, and heap comparator complete (67/67 tests); T-0003..T-0007 queued.  
 **Last updated:** 2026-12-25
 
 ## Baseline
@@ -20,19 +20,24 @@
   - `package.json` and lockfile root engines `node: ">=22"`; `.github/workflows/ci.yml` runs ubuntu-latest, Node 22, `npm ci`, `npm run check` (actions pinned by full SHA).
   - `npm ci` on Node v22.22.0: 38 packages, 0 vulnerabilities.
   - `npm run check`: typecheck + 32/32 pass.
+- [x] T-0002 values + heap comparator (branch `agent/T-0002-values`):
+  - new `errors.ts` (`DairaError` with typed codes); `values.ts` adds `resolveDrivers()` and arity validation (`E_BAD_ARITY`); `MinHeap` requires a comparator.
+  - new `values.test.ts` (34 tests: hand-written resolution table, arity matrix, wrong-case canary); renamed the two misleading driver tests in `kernel.test.ts` (377 lines, non-replaced assertions kept).
+  - `npm run check`: typecheck + **67/67 tests pass** (2 files).
+  - mutation: `0+1 → 0` in `resolveDrivers` failed exactly 4 intended tests; restored → green 67/67.
 - [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Remediation sequence T-0002..T-0007 (next: T-0002 values arity / resolution / heap comparator).
+- [ ] Remediation sequence T-0003..T-0007 (next: T-0003 kernel validation).
 
 ## Next
-1. Execute T-0002, T-0003, T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
-2. Human merges PR #1 and each remediation PR (agent never self-merges).
+1. Execute T-0003, T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
+2. Human merges PR #1, #2, and each remediation PR (agent never self-merges).
 
 ## Known issues / not verified
 - CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
-- `kernel.test.ts` is 421 lines; do not grow it (new tests go in new files).
+- `kernel.test.ts` is 377 lines (shrunk from 421); do not grow it (new tests go in new files).
 - Remediation branches are stacked on the previous card until PRs merge in order.
 
 ## Needs the human

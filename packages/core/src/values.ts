@@ -11,7 +11,12 @@
  * snapshot of input values and return the output value. The kernel drives
  * them through events only — callers never invoke a gate evaluator directly
  * to produce a demo result.
+ *
+ * `resolveDrivers` implements the IEEE-style resolution function for a net
+ * with multiple drivers (used by later multi-driver net support; R0's kernel
+ * keeps one driver per net).
  */
+import { DairaError } from './errors.js';
 
 export type Val = 0 | 1 | 'X' | 'Z';
 
@@ -86,6 +91,39 @@ function xnor(inp: readonly Val[]): Val {
 }
 
 /**
+ * Resolve multiple drivers on one net (IEEE-style resolution table):
+ * - Z is neutral; no drivers or all-Z drivers resolve to Z.
+ * - Any X alongside a non-Z driver resolves to X.
+ * - Fighting 0 and 1 drivers resolve to X.
+ * - Otherwise all drivers agree: 0s give 0 and 1s give 1.
+ */
+export function resolveDrivers(drivers: readonly Val[]): Val {
+  let hasZero = false;
+  let hasOne = false;
+  for (const v of drivers) {
+    if (v === 'Z') continue;
+    if (v === 'X') return 'X';
+    if (v === 0) hasZero = true;
+    else hasOne = true;
+  }
+  if (!hasZero && !hasOne) return 'Z';
+  if (hasZero && hasOne) return 'X';
+  return hasOne ? 1 : 0;
+}
+
+/**
+ * Validate the input count for a gate kind: NOT takes exactly one input;
+ * every other gate takes 2–4 inputs. Throws DairaError with E_BAD_ARITY.
+ */
+export function assertGateArity(kind: GateKind, inputCount: number): void {
+  const valid = kind === 'NOT' ? inputCount === 1 : inputCount >= 2 && inputCount <= 4;
+  if (!valid) {
+    const expected = kind === 'NOT' ? 'exactly 1 input' : '2 to 4 inputs';
+    throw new DairaError('E_BAD_ARITY', `${kind} gate requires ${expected}; got ${inputCount}`);
+  }
+}
+
+/**
  * Evaluate a gate of the given kind on a snapshot of its input values.
  *
  * The number of inputs must match the gate (NOT takes 1; the rest take 2–4).
@@ -93,9 +131,10 @@ function xnor(inp: readonly Val[]): Val {
  * event — it is not called directly to drive a demo.
  */
 export function evaluateGate(kind: GateKind, inputs: readonly Val[]): Val {
+  assertGateArity(kind, inputs.length);
   switch (kind) {
     case 'NOT':
-      return not(inputs[0] ?? 'X');
+      return not(inputs[0]!);
     case 'AND':
       return and(inputs);
     case 'OR':
