@@ -62,6 +62,7 @@
 - CI workflow has run green on GitHub for the T-0001b and T-0002..T-0007 PRs (#2..#8); PR #1 predates the workflow. Local checks also pass.
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
 - `kernel.test.ts` is 376 lines (shrunk from 421); do not grow it (new tests go in new files).
+- CI emits a non-failing Node 20 deprecation annotation: pinned `actions/checkout@11bd7190` and `actions/setup-node@49933ea5` are forced onto Node 24 by GitHub. Consider a pinned action major bump in a future card.
 - Remediation branches are stacked on the previous card until PRs merge in order.
 
 ## Needs the human
