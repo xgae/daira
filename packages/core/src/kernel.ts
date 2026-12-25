@@ -7,11 +7,13 @@
  * simulation time, then delta cycle, then insertion sequence.
  *
  * The delta-depth cap measures how deep the delta cycles get at a single
- * timestamp — not how many events there are. When a feedback loop keeps
- * rescheduling events and the depth reaches the cap, oscillation detection
- * (when enabled) freezes the offending loop nets at `X`, records
- * `W_OSCILLATION`, and lets downstream controlling values still resolve
- * (e.g. `AND(X, 0) = 0`).
+ * timestamp — not how many events there are. When the cap is reached, the
+ * kernel lazily checks whether the propagating net lies on a feedback cycle
+ * (forward reachability via dependents intersected with backward reachability
+ * via gate inputs). Acyclic chains keep propagating; cycle nets are frozen at
+ * `X`, `W_OSCILLATION` is recorded, and downstream controlling values still
+ * resolve (e.g. `AND(X, 0) = 0`). A global event budget throws `E_SIM_LIMIT`
+ * if the queue ever runs away.
  */
 import { assertGateArity, evaluateGate, type GateKind, type Val } from './values.js';
 import { DairaError } from './errors.js';
@@ -22,11 +24,16 @@ export type { GateKind } from './values.js';
 /** Default delta-depth cap (Master Brief §6.3). */
 export const DEFAULT_DELTA_CAP = 1000;
 
+/** Default global event budget for the kernel lifetime. */
+export const DEFAULT_EVENT_BUDGET = 1_000_000;
+
 export interface KernelOptions {
   /** Delta-depth cap per timestamp. Defaults to {@link DEFAULT_DELTA_CAP}. */
   deltaCap?: number;
   /** When true (default), exceeding the cap raises W_OSCILLATION. */
   oscillationDetection?: boolean;
+  /** Maximum processed events over the kernel lifetime. Defaults to {@link DEFAULT_EVENT_BUDGET}. */
+  eventBudget?: number;
 }
 
 export interface Diagnostic {
@@ -77,18 +84,28 @@ export class DigitalKernel {
   private gateCounter = 0;
   private inited = false;
   private horizon = 0;
+  private eventCount = 0;
   private oscillationRecorded = false;
 
   private readonly deltaCap: number;
   private readonly oscillationDetection: boolean;
+  private readonly eventBudget: number;
 
   constructor(options: KernelOptions = {}) {
     const deltaCap = options.deltaCap ?? DEFAULT_DELTA_CAP;
     if (!Number.isInteger(deltaCap) || deltaCap < 1) {
       throw new DairaError('E_BAD_VALUE', `deltaCap must be a positive integer; got ${String(deltaCap)}`);
     }
+    const eventBudget = options.eventBudget ?? DEFAULT_EVENT_BUDGET;
+    if (!Number.isInteger(eventBudget) || eventBudget < 1) {
+      throw new DairaError(
+        'E_BAD_VALUE',
+        `eventBudget must be a positive integer; got ${String(eventBudget)}`,
+      );
+    }
     this.deltaCap = deltaCap;
     this.oscillationDetection = options.oscillationDetection ?? true;
+    this.eventBudget = eventBudget;
   }
 
   /** Diagnostics recorded during the run (empty until an issue is raised). */
@@ -215,6 +232,10 @@ export class DigitalKernel {
       if (top === undefined) break;
       if (limitTime !== undefined && top.time >= limitTime) break;
       const event = this.queue.pop()!;
+      this.eventCount += 1;
+      if (this.eventCount > this.eventBudget) {
+        throw new DairaError('E_SIM_LIMIT', `event budget (${this.eventBudget}) exceeded`);
+      }
       this.process(event);
       if (event.time > this.horizon) this.horizon = event.time;
     }
@@ -253,10 +274,7 @@ export class DigitalKernel {
   }
 
   private scheduleDependents(net: string, time: number, delta: number): void {
-    if (delta >= this.deltaCap) {
-      this.onDeltaCapExceeded(net);
-      return;
-    }
+    if (delta >= this.deltaCap && !this.handleDeltaCap(net)) return;
     const deps = this.dependents.get(net);
     if (deps === undefined) return;
     for (const out of deps) {
@@ -264,15 +282,73 @@ export class DigitalKernel {
     }
   }
 
-  private onDeltaCapExceeded(net: string): void {
-    if (!this.oscillationDetection) return; // stop silently; keep last value.
-    this.oscillatingNetsSet.add(net);
-    this.freezeAndPropagate(net);
+  /**
+   * Called when delta depth reaches the cap while propagating from `net`.
+   * Acyclic nets keep propagating (returns true). Cycle nets are frozen with
+   * their whole strongly connected component at X (returns false).
+   */
+  private handleDeltaCap(net: string): boolean {
+    if (!this.oscillationDetection) return false; // legacy option; removed in T-0005
+    if (this.oscillatingNetsSet.has(net)) return false;
+    const loop = this.findLoop(net);
+    if (loop === undefined) return true;
+    this.freezeLoop(loop);
+    return false;
+  }
+
+  /**
+   * Lazily find the feedback loop containing `start`: nodes reachable forward
+   * from `start` (through dependents) that can also reach `start` backward
+   * (through gate inputs). Returns undefined when no cycle returns to `start`.
+   */
+  private findLoop(start: string): Set<string> | undefined {
+    const forward = new Set<string>();
+    const forwardStack = [...(this.dependents.get(start) ?? [])];
+    while (forwardStack.length > 0) {
+      const current = forwardStack.pop()!;
+      if (forward.has(current)) continue;
+      forward.add(current);
+      for (const next of this.dependents.get(current) ?? []) {
+        if (!forward.has(next)) forwardStack.push(next);
+      }
+    }
+    if (!forward.has(start)) return undefined;
+
+    const backward = new Set<string>([start]);
+    const backwardStack = [start];
+    while (backwardStack.length > 0) {
+      const current = backwardStack.pop()!;
+      const gate = this.gates.get(current);
+      if (gate === undefined) continue;
+      for (const input of gate.inputs) {
+        if (!backward.has(input)) {
+          backward.add(input);
+          backwardStack.push(input);
+        }
+      }
+    }
+
+    const loop = new Set<string>();
+    for (const net of forward) {
+      if (backward.has(net)) loop.add(net);
+    }
+    return loop.size > 0 ? loop : undefined;
+  }
+
+  private freezeLoop(loop: Set<string>): void {
+    const loopNets = [...loop].sort();
+    for (const net of loopNets) {
+      this.oscillatingNetsSet.add(net);
+      this.values.set(net, 'X');
+    }
+    for (const net of loopNets) {
+      this.freezeAndPropagate(net);
+    }
     if (!this.oscillationRecorded) {
       this.oscillationRecorded = true;
       this.diagnosticsList.push({
         code: 'W_OSCILLATION',
-        message: `Delta-depth cap (${this.deltaCap}) exceeded; net "${net}" is oscillating and was frozen at X.`,
+        message: `Delta-depth cap (${this.deltaCap}) exceeded; feedback loop [${loopNets.join(', ')}] frozen at X.`,
         nets: [...this.oscillatingNetsSet],
       });
     }

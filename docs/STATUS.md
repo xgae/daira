@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 kernel validation complete (104/104 tests); T-0004..T-0007 queued.  
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 validation; T-0004 loop-aware cap + event budget complete (112/112 tests); T-0005..T-0007 queued.  
 **Last updated:** 2026-12-25
 
 ## Baseline
@@ -30,14 +30,19 @@
   - new `kernel-validation.test.ts` (37 tests, code-based assertions); all existing tests kept.
   - `npm run check`: typecheck + **104/104 tests pass** (3 files).
   - mutation: disabled topology-freeze guard; exactly 2 intended tests failed; restored → green 104/104.
+- [x] T-0004 loop-aware cap + event budget (branch `agent/T-0004-oscillation`):
+  - `kernel.ts` lazily finds loop SCC via forward ∩ backward reachability at cap; acyclic chains propagate past cap; loop nets freeze at X and downstream controlling values resolve; `DEFAULT_EVENT_BUDGET = 1_000_000` throws `E_SIM_LIMIT`; invalid budget `E_BAD_VALUE`.
+  - new `kernel-oscillation.test.ts` (8 tests incl. reverse-registered 6-NOT chain, 3-inverter ring, downstream AND/OR, budget); all existing tests kept.
+  - `npm run check`: typecheck + **112/112 tests pass** (4 files).
+  - mutation: bypassed `findLoop` in `handleDeltaCap`; 5 intended tests failed across oscillation+existing kernel tests; restored → green 112/112.
 - [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Remediation sequence T-0004..T-0007 (next: T-0004 loop-aware cap + event budget).
+- [ ] Remediation sequence T-0005..T-0007 (next: T-0005 always-on oscillation + unfreeze).
 
 ## Next
-1. Execute T-0004, T-0005, T-0006, T-0007 in order (branches stacked until merged).
-2. Human merges PR #1, #2, #3 and each remediation PR (agent never self-merges).
+1. Execute T-0005, T-0006, T-0007 in order (branches stacked until merged).
+2. Human merges PR #1..#4 and each remediation PR (agent never self-merges).
 
 ## Known issues / not verified
 - CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
