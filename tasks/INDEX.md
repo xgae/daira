@@ -9,4 +9,4 @@
 | T-0004 | Loop-aware delta cap and global event budget | Fajer | in review (verified locally, 112/112 tests; PR to open) | `agent/T-0004-oscillation` |
 | T-0005 | Always-on oscillation and unfreeze on primary input change | Fajer | in review (verified locally, 114/114 tests; PR to open) | `agent/T-0005-unfreeze` |
 | T-0006 | Complete gate truth-table known-answer tests | Fajer | in review (verified locally, 122/122 tests; PR to open) | `agent/T-0006-gate-tables` |
-| T-0007 | Demo exits non-zero on MISMATCH | Fajer | todo | `agent/T-0007-demo-exit` |
+| T-0007 | Demo exits non-zero on MISMATCH | Fajer | in review (verified locally, 125/125 tests; PR to open) | `agent/T-0007-demo-exit` |

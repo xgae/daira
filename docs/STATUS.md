@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 — private walking skeleton  
-**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 validation; T-0004 loop-aware cap + budget; T-0005 always-on + unfreeze; T-0006 complete gate tables (122/122 tests); T-0007 queued.  
+**State:** T-0001 kernel verified; T-0001b Node engines + CI; T-0002 values/heap; T-0003 validation; T-0004 loop-aware cap + budget; T-0005 always-on + unfreeze; T-0006 complete gate tables; T-0007 demo exit handling complete (125/125 tests).  
 **Last updated:** 2026-12-25
 
 ## Baseline
@@ -44,20 +44,25 @@
   - new `gates-tables.test.ts` (8 tests): hand-written AND-2, OR-2, NOR-4, NAND-4, XNOR-4 tables; XNOR = NOT(XOR) cross-check for widths 2, 3, 4 with hand tables.
   - `npm run check`: typecheck + **122/122 tests pass** (5 files).
   - mutation: changed XNOR parity to odd in `values.ts`; `npx vitest run packages/core/test/gates-tables.test.ts` failed exactly 4 intended tests (XNOR-4 + 3 cross-checks); restored; `npm run check` green 122/122.
+- [x] T-0007 demo exits non-zero on MISMATCH (branch `agent/T-0007-demo-exit`):
+  - refactored `demo.ts` into side-effect-free `runAndDemo(kernel?)`, `printAndCheck(result, log?)` (throws `DairaError('E_DEMO_MISMATCH')` after printing all lines), and `main()`; added `demo-main.ts` entry point; `package.json` demo script runs `dist/demo-main.js`.
+  - new `demo.test.ts` (3 tests: real four-row table through kernel, success does not throw, failing `settledValue` subclass triggers `E_DEMO_MISMATCH` and still prints).
+  - `npm run check`: typecheck + **125/125 tests pass** (6 files).
+  - CLI: `npm run demo` prints table and exits 0; failure subclass and card's inline `printAndCheck({lines:['x'], ok:false})` both exit 1 with `E_DEMO_MISMATCH`.
+  - mutation: disabled mismatch throw (`if (false && !result.ok)`); `npx vitest run packages/core/test/demo.test.ts` failed exactly 1 intended test; restored; `npm run check` green 125/125.
 - [x] Remediation cards T-0001b, T-0002..T-0007 written in `tasks/` and indexed before implementation.
 
 ## In progress
-- [ ] Remediation sequence T-0007 (next: T-0007 demo exit code).
+- (none) — remediation sequence T-0001b, T-0002..T-0007 implemented and pushed as stacked PRs; awaiting human merge.
 
 ## Next
-1. Execute T-0007 (branch stacked until merged).
-2. Human merges PR #1..#6 and the T-0007 PR (agent never self-merges).
+1. Human merges PR #1..#7 and the T-0007 PR in order (agent never self-merges).
 
 ## Known issues / not verified
 - CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
-- `kernel.test.ts` is 377 lines (shrunk from 421); do not grow it (new tests go in new files).
+- `kernel.test.ts` is 376 lines (shrunk from 421); do not grow it (new tests go in new files).
 - Remediation branches are stacked on the previous card until PRs merge in order.
 
 ## Needs the human
-- Merge PR #1 (`agent/T-0001-fajer`), then the remediation PRs as they open.
+- Merge PR #1 (`agent/T-0001-fajer`) and each stacked remediation PR in order (agent never self-merges).

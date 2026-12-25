@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "build": "npm run build --workspace @daira/core",
-    "demo": "npm run build --workspace @daira/core && node packages/core/dist/demo.js"
+    "demo": "npm run build --workspace @daira/core && node packages/core/dist/demo-main.js"
   },
   "devDependencies": {
     "typescript": "6.0.3",
