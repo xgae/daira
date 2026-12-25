@@ -87,6 +87,46 @@ describe('oscillation: delta cap is loop-aware', () => {
   });
 });
 
+describe('oscillation: unfreeze on primary input change', () => {
+  test('Q = NAND(EN, Q) unfreezes when EN changes from 1 to 0', () => {
+    const k = new DigitalKernel({ deltaCap: 4 });
+    const en = k.primaryInput('EN');
+    const q = k.gate('NAND', [en, 'Q'], 'Q');
+    k.seed('Q', 0);
+    k.setInput(en, 1, 0);
+    k.run();
+    expect(k.diagnostics.map((d) => d.code)).toContain('W_OSCILLATION');
+    expect(k.settledValue(q)).toBe('X');
+    expect(k.oscillating).toBe(true);
+
+    k.setInput(en, 0, 1);
+    k.runUntil(2);
+    expect(k.settledValue(q)).toBe(1); // NAND(0, X) = 1 and NAND(0, 1) = 1
+    expect(k.oscillating).toBe(false);
+    expect(k.oscillatingNets()).toEqual([]);
+  });
+
+  test('changing an unrelated primary input leaves a frozen loop frozen', () => {
+    const k = new DigitalKernel({ deltaCap: 4 });
+    k.primaryInput('P');
+    k.gate('NOT', ['L1'], 'L1');
+    k.seed('L1', 0);
+    const side = k.gate('NOT', ['P']);
+    k.setInput('P', 1, 0);
+    k.run();
+    expect(k.oscillating).toBe(true);
+    expect(k.oscillatingNets()).toEqual(['L1']);
+    expect(k.settledValue(side)).toBe(0);
+
+    k.setInput('P', 0, 1);
+    k.runUntil(2);
+    expect(k.settledValue(side)).toBe(1);
+    expect(k.settledValue('L1')).toBe('X');
+    expect(k.oscillating).toBe(true);
+    expect(k.oscillatingNets()).toEqual(['L1']);
+  });
+});
+
 describe('oscillation: global event budget', () => {
   test('DEFAULT_EVENT_BUDGET is 1,000,000', () => {
     expect(DEFAULT_EVENT_BUDGET).toBe(1_000_000);

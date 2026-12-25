@@ -12,8 +12,9 @@
  * (forward reachability via dependents intersected with backward reachability
  * via gate inputs). Acyclic chains keep propagating; cycle nets are frozen at
  * `X`, `W_OSCILLATION` is recorded, and downstream controlling values still
- * resolve (e.g. `AND(X, 0) = 0`). A global event budget throws `E_SIM_LIMIT`
- * if the queue ever runs away.
+ * resolve (e.g. `AND(X, 0) = 0`). Detection is always on; when a primary input
+ * changes, any frozen loop reachable from it is unfrozen and re-evaluated.
+ * A global event budget throws `E_SIM_LIMIT` if the queue ever runs away.
  */
 import { assertGateArity, evaluateGate, type GateKind, type Val } from './values.js';
 import { DairaError } from './errors.js';
@@ -30,8 +31,6 @@ export const DEFAULT_EVENT_BUDGET = 1_000_000;
 export interface KernelOptions {
   /** Delta-depth cap per timestamp. Defaults to {@link DEFAULT_DELTA_CAP}. */
   deltaCap?: number;
-  /** When true (default), exceeding the cap raises W_OSCILLATION. */
-  oscillationDetection?: boolean;
   /** Maximum processed events over the kernel lifetime. Defaults to {@link DEFAULT_EVENT_BUDGET}. */
   eventBudget?: number;
 }
@@ -77,6 +76,7 @@ export class DigitalKernel {
   private readonly gates = new Map<string, Gate>();
   private readonly dependents = new Map<string, string[]>();
   private readonly oscillatingNetsSet = new Set<string>();
+  private readonly frozenLoops: string[][] = [];
   private readonly diagnosticsList: Diagnostic[] = [];
 
   private readonly queue = new MinHeap<Event>(eventCmp);
@@ -85,10 +85,8 @@ export class DigitalKernel {
   private inited = false;
   private horizon = 0;
   private eventCount = 0;
-  private oscillationRecorded = false;
 
   private readonly deltaCap: number;
-  private readonly oscillationDetection: boolean;
   private readonly eventBudget: number;
 
   constructor(options: KernelOptions = {}) {
@@ -104,7 +102,6 @@ export class DigitalKernel {
       );
     }
     this.deltaCap = deltaCap;
-    this.oscillationDetection = options.oscillationDetection ?? true;
     this.eventBudget = eventBudget;
   }
 
@@ -258,6 +255,7 @@ export class DigitalKernel {
       const old = this.currentValue(event.net);
       if (old === event.value) return;
       this.values.set(event.net, event.value);
+      if (this.frozenLoops.length > 0) this.unfreezeReachableFrom(event.net);
       this.scheduleDependents(event.net, event.time, event.delta + 1);
       return;
     }
@@ -288,7 +286,6 @@ export class DigitalKernel {
    * their whole strongly connected component at X (returns false).
    */
   private handleDeltaCap(net: string): boolean {
-    if (!this.oscillationDetection) return false; // legacy option; removed in T-0005
     if (this.oscillatingNetsSet.has(net)) return false;
     const loop = this.findLoop(net);
     if (loop === undefined) return true;
@@ -344,13 +341,31 @@ export class DigitalKernel {
     for (const net of loopNets) {
       this.freezeAndPropagate(net);
     }
-    if (!this.oscillationRecorded) {
-      this.oscillationRecorded = true;
-      this.diagnosticsList.push({
-        code: 'W_OSCILLATION',
-        message: `Delta-depth cap (${this.deltaCap}) exceeded; feedback loop [${loopNets.join(', ')}] frozen at X.`,
-        nets: [...this.oscillatingNetsSet],
-      });
+    this.frozenLoops.push(loopNets);
+    this.diagnosticsList.push({
+      code: 'W_OSCILLATION',
+      message: `Delta-depth cap (${this.deltaCap}) exceeded; feedback loop [${loopNets.join(', ')}] frozen at X.`,
+      nets: [...this.oscillatingNetsSet],
+    });
+  }
+
+  /** Unfreeze frozen loops reachable from a changed primary input. */
+  private unfreezeReachableFrom(net: string): void {
+    const reachable = new Set<string>();
+    const stack = [...(this.dependents.get(net) ?? [])];
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      if (reachable.has(current)) continue;
+      reachable.add(current);
+      for (const next of this.dependents.get(current) ?? []) {
+        if (!reachable.has(next)) stack.push(next);
+      }
+    }
+    for (let i = this.frozenLoops.length - 1; i >= 0; i -= 1) {
+      const loop = this.frozenLoops[i]!;
+      if (!loop.some((loopNet) => reachable.has(loopNet))) continue;
+      for (const loopNet of loop) this.oscillatingNetsSet.delete(loopNet);
+      this.frozenLoops.splice(i, 1);
     }
   }
 

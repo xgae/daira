@@ -214,8 +214,8 @@ describe('mutation canary (deliberately wrong table)', () => {
  * value resolves it), and loops that resolve via a controlling value settle
  * into a stable latch. The seed is what makes the loop actually run.
  */
-function buildOscillator(cap: number, detect: boolean): DigitalKernel {
-  const k = new DigitalKernel({ deltaCap: cap, oscillationDetection: detect });
+function buildOscillator(cap: number): DigitalKernel {
+  const k = new DigitalKernel({ deltaCap: cap });
   k.gate('NOT', ['U1'], 'U1');
   k.seed('U1', 0);
   k.run();
@@ -261,24 +261,23 @@ describe('kernel: oscillation and delta-depth cap', () => {
   });
 
   test('a seeded self-inverting loop with a small cap raises W_OSCILLATION and freezes the loop net at X', () => {
-    const k = buildOscillator(3, true);
+    const k = buildOscillator(3);
     expect(k.oscillating).toBe(true);
     expect(k.diagnostics.map((d) => d.code)).toContain('W_OSCILLATION');
     expect(k.settledValue('U1')).toBe('X');
     expect(k.oscillatingNets()).toEqual(['U1']);
   });
 
-  test('with oscillation detection off, the loop runs to the cap and settles deterministically', () => {
-    const k = buildOscillator(10, false);
-    expect(k.oscillating).toBe(false);
-    expect(k.diagnostics).toHaveLength(0);
-    // Self-inverter seeded 0: U1 = 0 at delta 0, 1 at delta 1, 0 at delta 2, ...
-    // odd deltas -> 1, even deltas -> 0. Cap 10 stops at an even delta: U1 = 0.
-    expect(k.settledValue('U1')).toBe(0);
+  test('oscillation detection is always on: a loop with a larger cap still freezes at X', () => {
+    const k = buildOscillator(10);
+    expect(k.oscillating).toBe(true);
+    expect(k.diagnostics.map((d) => d.code)).toContain('W_OSCILLATION');
+    expect(k.settledValue('U1')).toBe('X');
+    expect(k.oscillatingNets()).toEqual(['U1']);
   });
 
   test('downstream of a frozen X loop, controlling values still apply (AND(X,0)=0)', () => {
-    const k = new DigitalKernel({ deltaCap: 3, oscillationDetection: true });
+    const k = new DigitalKernel({ deltaCap: 3 });
     k.gate('NOT', ['U1'], 'U1');
     k.seed('U1', 0);
     k.primaryInput('C');
