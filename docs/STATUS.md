@@ -59,7 +59,7 @@
 1. Human merges PR #1..#7 and the T-0007 PR in order (agent never self-merges).
 
 ## Known issues / not verified
-- CI workflow has not run on GitHub yet (it will on push/PR); local checks pass.
+- CI workflow has run green on GitHub for the T-0001b and T-0002..T-0007 PRs (#2..#8); PR #1 predates the workflow. Local checks also pass.
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
 - `kernel.test.ts` is 376 lines (shrunk from 421); do not grow it (new tests go in new files).
 - Remediation branches are stacked on the previous card until PRs merge in order.
