@@ -11,6 +11,7 @@
 - Run `npm run check` and record the baseline before editing.
 - Work from the first open Task Card. A card may change at most 5 files and 300 lines; split larger work.
 - At session end update `docs/STATUS.md`, update the Task Card/index, run checks, and report with Section 12's exact format.
+- Every report starts with "Simple words for Fajer" (what you did, does it work, what you need from me, at most 5 short lines).
 
 ## Engineering rules
 - TypeScript strict mode. `packages/core` has no DOM dependencies.
