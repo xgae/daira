@@ -30,7 +30,7 @@
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- T-0008 GitHub Actions result is on the PR branch; local checks are green.
+- T-0008 GitHub Actions run is green on PR #9 (checkout v7.0.1 + setup-node v7.2.0); local checks are green.
 
 ## Needs the human
 - Review and merge the T-0008 PR; no action needed on PR #1–#8.
