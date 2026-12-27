@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.23.5 <23"
+    "node": ">=22"
   },
   "packageManager": "npm@10.9.9",
   "workspaces": [
@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "build": "npm run build --workspace @daira/core",
-    "demo": "npm run build --workspace @daira/core && node packages/core/dist/demo.js"
+    "demo": "npm run build --workspace @daira/core && node packages/core/dist/demo-main.js"
   },
   "devDependencies": {
     "typescript": "6.0.3",
