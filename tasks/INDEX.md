@@ -22,7 +22,8 @@
 | T-0017 | Compile digital wiring | Fajer | merged via PR #18 | `agent/T-0017-digital-wiring` |
 | T-0018 | Truth tables from connected circuits | Fajer | merged via PR #19 | `agent/T-0018-circuit-tables` |
 | T-0019 | Single-file offline engine check | Fajer | merged via PR #20 | `agent/T-0019-offline-check` |
-| T-0020 | Day 3 evidence and remaining work | Fajer | evidence recorded | `agent/T-0020-day-three` |
+| T-0020 | Day 3 evidence and remaining work | Fajer | merged via PR #21 | `agent/T-0020-day-three` |
+| T-0021 | Move teacher feedback to the release gate | Fajer | in progress | `agent/T-0021-teacher-review` |
 
 ## R1 competition sequence
 
