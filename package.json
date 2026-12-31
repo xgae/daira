@@ -11,7 +11,8 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "npm run typecheck && npm test",
+    "check": "npm run typecheck && npm test && npm run check:core",
+    "check:core": "tsc -p packages/core/tsconfig.build.json && node --test packages/core/test/public-entry.test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "build": "npm run build --workspace @daira/core",
