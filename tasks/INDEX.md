@@ -19,7 +19,8 @@
 | T-0014 | Classroom circuit stress and device checks | Fajer | merged via PR #15, device trials pending | `agent/T-0014-classroom-checks` |
 | T-0015 | Chapter 1 evidence and checklist map | Fajer | merged via PR #16 | `agent/T-0015-chapter-map` |
 | T-0016 | Editor design and teacher review sheet | Fajer | merged via PR #17, interviews pending | `agent/T-0016-editor-plan` |
-| T-0017 | Compile digital wiring | Fajer | wiring tested, table next | `agent/T-0017-digital-wiring` |
+| T-0017 | Compile digital wiring | Fajer | merged via PR #18 | `agent/T-0017-digital-wiring` |
+| T-0018 | Truth tables from connected circuits | Fajer | in progress | `agent/T-0018-circuit-tables` |
 
 ## R1 competition sequence
 
