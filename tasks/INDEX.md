@@ -14,7 +14,8 @@
 | T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
 | T-0010 | Official competition scope and release rules | Fajer | merged via PR #11 | `agent/T-0010-competition-scope` |
 | T-0011 | Stable feedback and downstream recovery | Fajer | merged via PR #12 | `agent/T-0011-feedback` |
-| T-0012 | Public core entry point | Fajer | locally verified | `agent/T-0012-core-entry` |
+| T-0012 | Public core entry point | Fajer | merged via PR #13 | `agent/T-0012-core-entry` |
+| T-0013 | Native apps, school PCs and standalone archive | Fajer | plan written | `agent/T-0013-native-plan` |
 
 ## R1 competition sequence
 
@@ -24,13 +25,14 @@ The first open item is the next card to write and claim. Split any item exceedin
 | --- | --- | --- | --- |
 | 1 | S2, S4 | Covered by T-0011 | Stable loops work in either order. When a NAND loop stops at 1, a following inverter reads 0. |
 | 2 | S2 | Covered by T-0012 | A clean build can import the package and run all four AND rows with no DOM. |
+| 2a | X2, Q2, S2 | T-0013 targets and Day 2 performance checks | Test 64 simultaneous oscillators with recovery. Record device and browser checks separately. |
 | 3 | L1, L2 | Map Chapter 1 and the checklist to the private textbook | Seven exercises with page references and independently calculated answers. Only original writing enters Git. |
 | 4 | Q1, E1 | Complete the design plan and teacher review | Arabic controls, readable signals without colour and a left-to-right diagram at classroom resolution. |
-| 5 | Q2 | Prepare the single-file offline build and CI smoke test | Open from disk in Edge with zero external requests. Reject missing assets. |
+| 5 | Q2 | Prepare the single-file offline build and CI smoke test | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
 | 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
 | 7 | E3, S1 | Compile student wiring into kernel nets | Wire two switches to AND and an indicator. Removing a wire changes the live result. |
 | 8 | P4, S4 | Complete seven gates and diagnostics | Verify controlling inputs and report floating pins, conflicting outputs and loops. |
 | 9 | T1 | Generate a truth table from the edited circuit | Independently verify each row. Preserve the student's switch positions. |
 | 10 | L1–L3 | Deliver the first checked exercise and A4 checklist in separate cards | A wrong circuit fails. A corrected circuit passes. Editing it invalidates the pass. Print student name and rows 2 and 5. |
 
-Continue with 1-2 through 1-7, save and recovery, competition evidence and the platform checks in Master §11.
+Continue with 1-2 through 1-7, save and recovery, competition evidence and native platform work in Master §11. Use separate cards for the shared core parity tests, Windows C++ app, Linux C++ app, Debian and Arch packaging, Kotlin Android app and release verification.

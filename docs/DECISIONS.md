@@ -42,3 +42,25 @@ Study observable workflows, error handling and compatible user-owned files under
 Write behaviour specifications separately. Implement original code, wording, art and fixtures from those specifications.
 Keep licensed software, private files and screenshots out of distributed material. Preserve licensing and protection boundaries.
 Assess instruments in later releases against actual classroom tasks. The competition remains focused on digital logic.
+
+### D-20 — Native applications alongside offline HTML (2026-12-31)
+
+Fajer requested “linux debian and arch. android apk . windows exe, all native with thier native programming launge”.
+This supersedes the wrapper option in D-17 and the TypeScript-only scope of D-01 for native development. A packaged web view would fail the native requirement.
+Plan C++ with Win32 for Windows, C++ with a Linux desktop UI for Debian and Arch, and Kotlin with Android views. Evaluate toolkit licences, accessibility, Arabic shaping and memory on real devices before adding dependencies.
+Keep TypeScript in `packages/core` as the working reference. Prototype one portable C++ core for native targets and a WebAssembly build embedded in the HTML. Keep the public API stable. No engine migration until the same contract tests pass on every target.
+Use one circuit schema, bilingual resources, original exercise data and grading rules. Reject releases with differences in outputs, diagnostics, saved circuits, printed values or scoring. No separate simulator per platform.
+
+### D-21 — School machines and browser coverage (2026-12-31)
+
+Fajer specified “brave/helium browser”, “i5 4th gen dell optiplex 3020”, “intel quad or dual core” and “i5 6th gen U , i5 8th gen U, 8gb ram and nvme”.
+Keep Edge and Chrome coverage. Include integrated graphics and a separate low-end graphics card where available. No discrete GPU requirement. Hardware descriptions are owner reports, not benchmark results.
+Test the same offline file on each browser and record actual versions. Prioritize a dual-core machine and integrated graphics. Record missing machines as unverified.
+Use 64 independent oscillating gates as a stress case in addition to ordinary student work. It exercises isolation and recovery with room under the default event budget. It is neither a product limit nor a measure of rendering speed.
+
+### D-22 — Historical demos (2026-12-31)
+
+Fajer authorized “upload those demo/beta versions to the repo but seprated”. This narrow exception updates D-17.
+Publish the original verified 0.7.0 beta and 1.1.1 ZIPs with checksums as historical GitHub prerelease assets, separate from the official source and release sequence.
+The original 1.1 folder only redirects to its sibling 1.1.1 folder. Preserve that link and explain it. No distinct 1.1 simulator was found.
+Keep this archive off Latest. No chapter tag, product endorsement or claim of current test coverage. Never commit the prototype tree, private materials, QA captures, saved work or extracted textbook.
