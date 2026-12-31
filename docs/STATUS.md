@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** PRs #1–#9 merged. Standalone prototypes remain local.
+**State:** R1 started. PRs #1–#11 merged. Standalone prototypes remain local.
 **Last updated:** 2026-12-31
 
 ## Baseline
@@ -20,15 +20,18 @@
   - CI actions pinned to checkout v7.0.1 (`3d3c42e5…`) and setup-node v7.2.0 (`8fccf151…`); `AGENTS.md` adds `Simple words for Fajer` report header.
 - [x] T-0008 merged via #9 (`80afcae`). Local `npm run check` passed 125/125 before sync and 130/130 after sync. [CI](https://github.com/xgae/daira/actions/runs/52316235922) passed 130/130.
 
+- [x] T-0009 (#10) excludes standalone demos and private files. CI checks the Git index. Main requires a PR and passing CI.
+- [x] T-0010 (#11) records the independent competition build, reviewed merges and platform plan in D-17 to D-19.
+
 ## In progress
-- T-0009 now excludes standalone demos, private drafts and classroom material. CI checks the index before installing dependencies.
+- T-0011 fixes false oscillation warnings and stale downstream values. Nine of the initial twelve new tests failed before the fix. The focused suite now covers 16 cases. The CLI AND demo passes all four rows.
 
 ## Next
-1. Record the approved competition scope and platform roadmap.
-2. Cover feedback order and output recovery with failing tests before correcting the kernel.
+1. Expose the public core entry point and test a clean package import.
+2. Map Chapter 1 and the checklist, then plan the Arabic editor.
 
 ## Known issues / not verified
-- `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
+- `packages/core/package.json` points to missing `dist/index.js`. Benchmark many independent oscillators and extract cycle detection from the growing kernel in a separate card.
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
 - The official app has no browser build or platform releases yet. Demo builds and tests are separate.
