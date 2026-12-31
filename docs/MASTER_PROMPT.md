@@ -1,10 +1,10 @@
 # DAIRA — Master Brief for the Autonomous Coding Agent
 
-*A modern, bilingual, offline circuit-simulation lab for schools · Brief v2.2 · December 31, 2026*
+*A modern, bilingual, offline circuit-simulation lab for schools · Brief v2.3 · December 31, 2026*
 
 ## 0. How to use this brief
 
-**Active scope, 2026-12-31.** R0 is complete. Follow the R1 competition plan in §11 and D-17 through D-19 in `docs/DECISIONS.md`. These decisions supersede earlier scope and merge instructions in historical prompts and notes. All 25 Laws and §3 remain in force. Build independently of the standalone demos. Keep their source, releases and extracted textbook material local and outside the official build, test and packaging inputs.
+**Active scope, 2026-12-31.** R0 is complete. Follow the R1 competition plan in §11 and D-17 through D-22 in `docs/DECISIONS.md`. These decisions supersede earlier scope and merge instructions in historical prompts and notes. All 25 Laws and §3 remain in force. Build independently of the standalone demos. Keep the original folders and extracted textbook material local. D-22 permits an isolated historical prerelease only. All official builds, tests and packages exclude those prototypes.
 
 This document is your complete brief: the goal, the reasons behind it, the constraints, the decisions that are already made, the feature list, the phases, and the rules for how to work. The project is long. You will work on it across many sessions, and you forget everything between sessions except what is written in files. So your first job (R0, Section 11) is to turn the rules in this brief into a few repository files (`AGENTS.md`, `docs/STATUS.md`, `docs/FEATURES.md`, …), and your last job in every session is to update them.
 
@@ -21,7 +21,7 @@ Build **DAIRA** (working name; *dā’ira* means “circuit” in Arabic): a fre
 **Who it is for (design for the hardest case).**
 
 - Students aged 17–19 and their teachers. Arabic is the first language; textbooks mix Arabic with English technical terms.
-- School lab PCs may be old (2–4 GB RAM, hard disk, integrated graphics, Windows 7 or 10) and locked down (no admin rights). Personal laptops are newer (Windows 10 or 11, 8–16 GB RAM).
+- Target the actual shared school desktops and laptops in §18.1. Keep the low-memory hard-disk test as a separate worst case. Some PCs may be locked down.
 - Internet access is unreliable, so everything must work fully offline. Software spreads by USB stick, so it must be portable and easy to copy.
 
 **The Replacement Test (definition of success).** A teacher can tell the whole class “uninstall the old program, use this one” and nobody misses anything. Concretely:
@@ -87,24 +87,25 @@ This project must be safe for the student and the school to use and share. Follo
 
 ## 5. Technology decisions (already made)
 
-**Platform amendment (D-17).** Keep the no-install HTML build permanently. The installed targets are Windows 10 and 11, Debian, Arch Linux and Android. Test additional Windows versions before claiming support. D-05 and D-07 below describe a candidate desktop implementation. Compare size, licensing, offline operation and compatibility before committing to a runtime. Avoid heavy dependencies. Packaging can proceed after the competition HTML has passed its checks, independently of Chapter 2.
+**Platform amendment (D-20).** The permanent offline HTML and the native desktop and Android applications are all product deliverables. HTML is the first milestone. The native applications have their own controls, circuit canvas, file handling, printing and accessibility. Do not wrap the website in Electron or a WebView. The targets below supersede historical prompts.
 
 Change a decision only through a written ADR in `docs/DECISIONS.md` that explains why the alternative is clearly better for the Replacement Test.
 
-- **D-01 Language and tooling.** TypeScript in strict mode everywhere. Node 20 LTS or newer. npm workspaces (use pnpm only if it is already installed). Vite for bundling, Vitest for unit tests, Playwright for end-to-end tests, ESLint and Prettier, Zod for validating files and messages.
-- **D-02 UI.** React for panels, dialogs, and instruments. The schematic canvas is plain HTML Canvas 2D (not WebGL), so it runs on old integrated GPUs and in virtual machines. Vector symbols are stored as path data and drawn with Path2D. Static layers (grid, symbols) are cached on offscreen canvases; only changed or animated regions are redrawn.
-- **D-03 Simulation runs in a Web Worker** (Node `worker_threads` in tests) so the UI never freezes. A watchdog restarts the worker if a simulation hangs.
+- **D-01 Language and tooling.** Strict TypeScript for web and the current core, Node 22 or newer. Use the native languages in D-20 for installed apps. npm workspaces (use pnpm only if it is already installed). Vite for bundling, Vitest for unit tests, Playwright for end-to-end tests, ESLint and Prettier, Zod for validating files and messages.
+- **D-02 Web UI.** React for panels, dialogs, and instruments. The schematic canvas is plain HTML Canvas 2D (not WebGL), so it runs on old integrated GPUs and in virtual machines. Vector symbols are stored as path data and drawn with Path2D. Static layers (grid, symbols) are cached on offscreen canvases; only changed or animated regions are redrawn.
+- **D-03 Run simulation off the UI thread.** Use a platform worker thread in native apps and a Web Worker on the web (Node `worker_threads` in tests) so the UI never freezes. A watchdog restarts the worker if a simulation hangs.
 - **D-04 Our own engines.** Analog: a modified nodal analysis (MNA) solver. Digital: an event-driven simulator. Both live in `packages/core` with zero DOM dependencies. The real ngspice program is used only as an offline reference to generate test data (a dev tool, never shipped). An ‘accurate mode’ that runs ngspice compiled to WebAssembly is a post-v1.0 option behind the same `Engine` interface.
-- **D-05 Desktop shell candidate (D-17): Electron.** A thin wrapper around the same build as D-06, evaluated under D-17. Primary target is Windows 10 and 11 on x64 (Windows 11 on ARM runs the x64 build). Hardening: contextIsolation on, nodeIntegration off, sandbox on, strict Content-Security-Policy, no remote content, minimal IPC allow-list, single-instance lock. Current Electron does not support Windows 7, 8, or 8.1 (support ended with Electron 22). Default decision: not supported. The school’s lab laptops run Windows 10 (Section 18.1), so Windows 7 is out of scope.
-- **D-06 Web build.** This is the first deliverable. One self-contained HTML file (all JavaScript, CSS, fonts, and icons inlined; no network at runtime) that runs offline by double-click from a USB stick or a shared folder, and from GitHub Pages. Rules: no runtime module imports between files (browsers block them on file://), workers are created from Blob URLs, no service worker is required, autosave uses IndexedDB, and Save and Open use the File System Access API when present, with download and upload as the fallback. Test it from file:// and from https in current Edge and Chrome on the Dell laptop. The desktop wrapper (D-05) loads this same build: one code base, two ways to run it.
-- **D-07 Desktop packaging candidate (electron-builder, subject to D-17).** A portable `.exe` (no install, runs from a USB stick), a per-user installer (no admin rights), and a `.zip`. D-17 requires Debian and Arch Linux packages. An AppImage is optional. Register the `.daira` file extension. No .NET or Visual C++ runtime may be required. No obfuscation or packers (they trigger antivirus false positives). Publish `CHECKSUMS.txt` (SHA-256) with every release.
+- **D-05 Native applications (D-20).** Windows 10 and 11 x64 use C++ and Win32. Debian and Arch Linux share a C++ desktop UI with separate packaging. Android uses Kotlin, native views, touch controls and a narrow bridge to the common native engine. Keep all UI code out of the kernel. Review toolkit licences, footprint, keyboard input and Arabic support before adoption.
+- **Shared simulation.** Keep the current TypeScript package operational. Test a portable C++ implementation in `packages/core` with both direct native builds and an embedded WebAssembly build behind the same web API. Compare all four signals, queue ordering, faults, recovery, tables, saved files and assessment output against hand-derived cases and the reference on every platform. Keep the current implementation until parity, offline operation and performance are proven. Do not ship diverging engines.
+- **D-06 Web build.** One self-contained HTML file with all assets inlined. Open directly from disk, a USB drive or a shared folder. Also test the hosted copy on GitHub Pages. No runtime fetches, external imports or required service worker. Test Blob workers, IndexedDB autosave and local save/open on Brave, Helium, Edge and Chrome. Provide download and upload if native file selection is unavailable. Show a clear warning when browser storage is unavailable.
+- **D-07 Native packaging.** Windows portable EXE with ZIP and a per-user installer, Debian .deb, Arch Linux package with PKGBUILD, and a signed Android APK. Include offline prerequisites, test .daira file associations and keep signing credentials private. Use no packers or obfuscation. Publish SHA-256 checksums and Arabic and English notes. Launch without administrator rights. System package installation can require a system administrator.
 - **D-08 File format.** UTF-8 JSON, human-readable, with an integer `schemaVersion`, a tested migration chain, Zod validation, and preservation of unknown fields. Extension `.daira` for circuits and `.daira-lab` for lab packages. Exports: PNG, SVG, PDF, SPICE netlist (`.cir`), and CSV for waveforms and tables.
-- **D-09 PDF and printing.** Build reports as HTML and print to PDF with Chromium (Electron `printToPDF`; `window.print()` with a print stylesheet on the web). This gives correct Arabic shaping and bidirectional text. Do not use PDF libraries that cannot shape Arabic.
-- **D-10 Internationalisation.** All strings live in locale files (`ar`, `en`). Full RTL mirroring using CSS logical properties. A lint step fails on missing keys. A glossary file (`i18n/glossary.ar.md`) holds the Arabic electronics terms and follows the textbook’s vocabulary. The schematic canvas stays left-to-right (circuit diagrams are not mirrored). A setting chooses Western digits (0–9) or Eastern Arabic-Indic digits (٠–٩); default to whichever the textbook uses.
+- **D-09 PDF and printing.** Use a web print stylesheet and native print services on installed platforms. Verify A4 output, joined Arabic letters, mixed-direction text and identical checklist values. No PDF tool may break Arabic shaping.
+- **D-10 Internationalisation.** All strings live in locale files (`ar`, `en`). Full RTL mirroring using CSS logical properties on the web and native layout direction on installed platforms. A lint step fails on missing keys. A glossary file (`i18n/glossary.ar.md`) holds the Arabic electronics terms and follows the textbook’s vocabulary. The schematic canvas stays left-to-right (circuit diagrams are not mirrored). A setting chooses Western digits (0–9) or Eastern Arabic-Indic digits (٠–٩); default to whichever the textbook uses.
 - **D-11 Fonts and icons** are bundled locally (open fonts under the SIL OFL, for example through `@fontsource` packages). Icons are drawn by you or come from a permissively licensed set listed in `THIRD_PARTY_NOTICES.md`.
-- **D-12 State.** An immutable, serialisable document model with a command stack (Immer patches) for unlimited, grouped undo and redo. UI-only state is separate (Zustand or equivalent).
+- **D-12 Web state.** An immutable, serialisable document model with a command stack (Immer patches) for unlimited, grouped undo and redo. UI-only state is separate (Zustand or equivalent).
 - **D-13 Dependencies.** Before adding one, check its licence, size, maintenance, and that it works offline. Prefer fewer dependencies, pin versions, and commit the lockfile.
-- **D-14 Target scripts (see §11 for rollout).** `npm run verify` (the full gate, run in CI: the fast check plus the Truth Suite, the desktop build, and the end-to-end smoke test; the fast per-commit check is npm run check: typecheck, lint, unit tests of the changed packages, and data validation), `dev:web`, `dev:desktop`, `build:desktop`, `test:truth`, `bench`, `sheet:symbols` (renders a symbol contact sheet for visual review), `licenses`.
+- **D-14 Target scripts (see §11 for rollout).** `npm run verify` (the full gate, run in CI: the fast check plus the Truth Suite, the web build, every native build in scope for that milestone, and the end-to-end smoke test; the fast per-commit check is npm run check: typecheck, lint, unit tests of the changed packages, and data validation), `dev:web`, `dev:desktop`, `build:desktop`, `test:truth`, `bench`, `sheet:symbols` (renders a symbol contact sheet for visual review), `licenses`.
 - **D-15 Git.** Initialise a repo. `.gitignore` covers `node_modules`, build output, and `reference/`. Conventional commit messages. `main` is always green.
 - **D-16 Repository layout:**
 
@@ -117,9 +118,11 @@ daira/
     labs/ questions/ ics/ glossary/ forms/ schemas/
   packages/core/         # circuit model, netlist, digital and lite-analog engines, logic tools (no DOM)
   packages/library/      # part and symbol definitions, the importer mapping table (code, not data)
-  packages/ui/           # the app interface: canvas editor, panels, i18n, themes (shared by web and desktop)
+  packages/ui/           # web UI, with shared design tokens and translation keys
   apps/web/              # the web build: one self-contained HTML file (D-06)
-  apps/desktop/          # desktop packaging for the same build (D-17)
+  apps/windows/          # C++ and Win32, portable and installer
+  apps/linux/            # C++ desktop UI, Debian and Arch packages
+  apps/android/          # Kotlin native UI and signed APK
   tests/                 # unit tests, golden files, Playwright end-to-end tests
   tasks/                 # Task Cards (Section 22.2)
   tools/                 # pack, apply, fixture generators, symbol sheet, licence check, doctor, fidelity
@@ -196,7 +199,7 @@ Every IC is a JSON file under `data/ics`: name, package, pin numbers and names, 
 ### 6.7 Supply-chain and platform notes
 
 - **Dependencies.** npm supply-chain attacks are active, and waves of compromised packages have been reported. Pin exact versions, commit the lockfile, install with `npm ci`, avoid versions published in the last 14 days, be suspicious of packages with install scripts you do not understand (Electron, esbuild, and Playwright are expected exceptions), and run `npm audit` as part of `verify`.
-- **Windows 7.** If the human insists, a legacy build would have to use Electron 22, which is end-of-life and receives no security fixes. Offer it only for offline lab PCs, only after the human accepts that risk in writing (record an ADR), and never as the default build.
+- **Legacy Windows.** Only claim versions tested on a real target. Windows 7 and 8 are outside the current target matrix.
 
 **Audit policy.** `npm audit` runs in CI as a warning. It fails the build only for a high-severity advisory that has a published fix and is not on the written allowlist in `docs/DECISIONS.md`. Never disable the audit to get green; add an allowlist entry with a reason instead.
 
@@ -243,7 +246,8 @@ Each requirement names the release in which it first ships (Section 11). Anythin
 | Q2 | Web build: one self-contained HTML file that runs offline from a USB stick, a shared folder, or GitHub Pages, with no installation, no administrator rights, and no network at runtime (tested) | R1 |
 | Q3 | Documentation: one-page Arabic quick-start and first-run tour (R1); in-app help for every chapter and the teacher guide (R5) | R1, R5 |
 | Q4 | Accessibility basics (Section 15) | R2 |
-| X1 | GitHub releases with checksums and release notes in Arabic and English; include each verified platform artifact under D-17 | every release |
+| X1 | GitHub releases with checksums and release notes in Arabic and English; include each verified platform artifact under D-20 | every release |
+| X2 | Native Windows, Debian, Arch Linux and Android interfaces with common offline circuit and grading behaviour | native milestones |
 
 Animations in v1.0 are the six in Section 8.7. The performance, reliability, and security requirements are in Section 15.
 
@@ -304,7 +308,7 @@ Groups required in v1.0 (a chapter release needs the groups its chapter touches)
 - **Diagnostics (R1).** Floating inputs, a missing supply or ground, shorted outputs, and feedback loops produce the right code and never a crash.
 - **Invariants (every release).** Determinism (two runs are identical); order invariance (shuffling the component order changes nothing); undo and redo round-trip; save and load round-trip equality.
 - **Robustness (every release).** 200 random gate circuits (no crash, the engine always terminates, loops are reported); a fuzzer for the file loader.
-- **Performance (R1 onward).** Benchmark thresholds recorded in `docs/TEST_PLAN.md`, measured on the Dell reference laptop (for example, a 200-gate circuit settles in under 5 ms and a 4-bit counter runs 100,000 clock cycles in under 2 s).
+- **Performance (R1 onward).** Benchmark thresholds recorded in `docs/TEST_PLAN.md`, measured on the school hardware in §18.1 (for example, a 200-gate circuit settles in under 5 ms and a 4-bit counter runs 100,000 clock cycles in under 2 s).
 
 Gate: a chapter release does not ship until the groups it needs are green and `docs/ACCURACY_REPORT.md` lists every group, its reference, and its result.
 
@@ -324,18 +328,19 @@ Gate: a chapter release does not ship until the groups it needs are green and `d
 
 ## 11. Roadmap: ship one textbook chapter at a time
 
-### R1 competition plan (D-17)
+### R1 competition plan (D-17, D-20 to D-22)
 
 The dates below are work targets after approval. The school deadline remains unconfirmed. Keep the last verified build usable if the schedule changes.
 
 | Target | Deliverable | Evidence needed |
 | --- | --- | --- |
 | Days 1–2 | Separate the official project, fix feedback errors and expose the core package | Failing examples before fixes, independent review, all existing tests green |
-| Days 3–5 | One Arabic RTL HTML file, switches, seven gates, wiring, digital LED indicators and live circuit truth tables | Create and alter circuits from scratch in Edge from disk. Test offline with zero outbound requests and compare results with independently derived tables |
+| Days 3–5 | One Arabic RTL HTML file, switches, seven gates, wiring, digital LED indicators and live circuit truth tables | Open the file from disk in Brave, Helium, Edge and Chrome. Create and edit a new circuit. Test offline with zero outbound requests and compare results with independently derived tables |
 | Days 6–7 | Exercise 1-1, named A4 checklist, USB demonstration and original Arabic explanation | Check a correct and a faulty attempt, print to PDF and capture genuine screenshots and video |
 | Days 8–10 | Exercises 1-2 through 1-7, each in original wording | Check every input combination. Reject shorted supplies, missing connections and unused required parts. Separate worked examples from student attempts |
 | Days 11–14 | Safe save and recovery, shared laptops, Arabic review and a competition candidate | Verify invalid files preserve work, test a school PC, rehearse unplanned circuit changes and document limitations |
-| Days 15–21 | Windows portable and installer EXE, Debian .deb, Arch package with PKGBUILD, Android APK | Test each package on its target, including offline use, installation, upgrades and removal. Verify signatures where required, publish checksums and keep signing keys private |
+| Days 15–21 | First native milestone. Validate core parity and prototype opening, changing and saving the same small circuit in each native UI | Compare to known answers. Measure startup, input latency and memory. Record unsupported configurations and schedule the remaining platform work from the results |
+| Native release gates | Windows portable and installer EXE, Debian .deb, Arch package and PKGBUILD, signed Android APK | Verify feature parity, RTL, save and reopen across apps, A4 PDF, offline use, install, upgrade, uninstall, signatures and checksums on each target. Release each when verified |
 
 The editor, truth table and checker must run the actual student circuit through `packages/core`. Invalidate results when the assessed circuit changes. Mark digital indicators clearly until validated electrical models are available. Fill row 2 of استمارة قائمة الفحص from the verified attempt and row 5 from measured completion time. Leave discussion confirmation and teacher-only assessments to the teacher. Never award points for starting a timer. Keep the full chapter gate below for the R1 release.
 
@@ -347,7 +352,7 @@ v1.0 is five small releases, one per textbook chapter, each usable in a real lab
 | --- | --- | --- | --- | --- |
 | R0 | private | Walking skeleton: event-driven kernel, gates, console demo | none | none |
 | R1 | v0.1 | Chapter 1, Logic gates: editor, wiring, save and autosave, profiles, projector mode, checklist form, lab report, and the web build (one self-contained HTML file) | 1-1 to 1-7 and question set | gates, SPDT switch, LED, supply, ICs 7400, 7402, 7404, 7408, 7432, 7486 (and 7411 if used), truth-table instrument |
-| R2 | v0.2 | Chapter 2, Logic operations: Boolean tools, tabs, settings, worker thread, accessibility basics, and continued desktop support under D-17 | 2-1 to 2-7 and question set | logic converter (up to 5 variables), Karnaugh map (up to 4) |
+| R2 | v0.2 | Chapter 2, Logic operations: Boolean tools, tabs, settings, worker thread, accessibility basics, and continued desktop support under D-20 | 2-1 to 2-7 and question set | logic converter (up to 5 variables), Karnaugh map (up to 4) |
 | R3 | v0.3 | Chapter 3, Combinational circuits, built from gates as the book builds them | 3-1 to 3-8 and question set | seven-segment display only if the book uses one |
 | R4 | v0.4 | Chapter 4, Flip-flops | 4-1 to 4-4 and question set | flip-flops RS, JK, T, D, master-slave; ICs 7473 and 7476; clock; time-scale; timing diagram |
 | R5 | v1.0 | Chapter 5, Counters and registers, built from flip-flops; documentation complete | 5-1 to 5-6 and question set | none; the Definition of Done (Section 13) |
@@ -359,7 +364,7 @@ v1.0 is five small releases, one per textbook chapter, each usable in a real lab
 3. The chapter’s checklist forms render (rows 2 and 5 filled in automatically) and print on A4.
 4. Arabic is complete, English is in sync, and the RTL screenshot review is done.
 5. CI built the release artifacts in scope, including the standalone HTML. Verify each installable target separately. Provide checksums and release notes in Arabic and English.
-6. The human and one teacher walked through every exercise of the chapter on a Dell laptop, ticked the matrix, and the defects they found are fixed.
+6. The human and one teacher walked through every exercise of the chapter on a shared school laptop, ticked the matrix, and the defects they found are fixed.
 7. Tag `rN`, push, and update `docs/STATUS.md`.
 
 R1 has one more condition: a teacher who has never seen the app runs exercise 1-1 within ten minutes using only the Arabic quick-start (18.5).
@@ -408,10 +413,10 @@ Talk to the human in short, plain, friendly language, with one clear next step. 
 - All five chapter releases (R1 to R5) are shipped, and every requirement in Section 7 is marked verified in `docs/FEATURES.md` with a test or a manual QA record.
 - Every one of the 32 exercises and 5 question sets has all six columns of `docs/FIDELITY.md` filled: circuit built, truth table verified, assertion written, checklist form rendered, human verified, teacher verified.
 - The Truth Suite, unit tests, and end-to-end tests are green in CI; core coverage is at least 85%.
-- The budgets in Section 15 are met on the Dell reference laptop and on the hardest case; the no-network test passes.
+- The budgets in Section 15 are met on the school hardware in §18.1 and on the hardest case; the no-network test passes.
 - Arabic is complete and the RTL visual review passed; English is in sync.
 - Documentation exists in Arabic: the one-page quick-start, the teacher guide, and in-app help for every chapter.
-- The portable build and the installer are built by CI with `CHECKSUMS.txt`; the human has run them on clean Windows 10 and Windows 11 machines.
+- The portable build and the installer are built by CI with `CHECKSUMS.txt`; the human has run them on clean Windows 10 and Windows 11 machines. Each Linux package and the Android APK also pass the native release gates in §11 on their targets.
 - `THIRD_PARTY_NOTICES.md` is complete and every licence is permissive; nothing comes from the old app or the textbook beyond facts and page references.
 - No TODO or FIXME remains in shipped code without a matching entry in `docs/BACKLOG.md`.
 - At least one teacher has used it with a class and signed off.
@@ -428,14 +433,14 @@ The code will be rewritten more than once. The data will not. The 32 verified la
 
 ## 15. Compatibility, reliability, and budgets (v1.0)
 
-- **Opens every time.** No installer trouble, licence or disc check, compatibility mode, or administrator rights; runs from a USB stick. Windows 10 and 11 on x64 for the desktop wrapper; the web build runs in current Edge and Chrome.
+- **Opens every time.** No licence or disc check, compatibility mode, or administrator rights at launch. Keep HTML and the Windows portable app usable from a USB drive. Test current Brave, Helium, Edge and Chrome offline, including the default privacy settings. Record version, OS and device before making support claims.
 - **Sharp screens.** Crisp at 100–300% display scaling and on multi-monitor setups with mixed DPI.
-- **Budgets** (they must pass on the hardest case, a 4 GB RAM laptop with a hard disk, and on the Dell reference laptop of 18.1): cold start under 5 s on the hardest case and under 3 s on the Dell; idle memory under 300 MB; 60 fps with 150 animated components on Intel HD 5500 graphics; automatic low-power mode if the frame rate stays under 30 fps for 3 s; the simulation never blocks a frame for more than 16 ms.
-- **Resilience.** React error boundaries; autosave every 30 s, written atomically; schema validation with graceful handling of corrupt files (load what is valid, report the rest); a local log and a ‘copy diagnostics’ button (no network).
-- **Security.** Electron hardening (D-05); no outbound network at runtime, proven by an end-to-end test.
+- **Budgets** (they must pass on the hardest case, a 4 GB RAM laptop with a hard disk, and on the school hardware of §18.1): cold start under 5 s on the hardest case and under 3 s on the school i5 laptops; idle memory under 300 MB; 60 fps with 150 animated components on the school integrated graphics; automatic low-power mode if the frame rate stays under 30 fps for 3 s; the simulation never blocks a frame for more than 16 ms.
+- **Resilience.** Web error boundaries and native error handling; autosave every 30 s, written atomically; schema validation with graceful handling of corrupt files (load what is valid, report the rest); a local log and a ‘copy diagnostics’ button (no network).
+- **Security.** No outbound requests at runtime. Test the HTML and each native application offline, including first launch. Use platform permission controls and validate all imported data.
 - **Accessibility basics (R2).** Keyboard navigation of everything outside the canvas, visible focus, labels, WCAG AA contrast, reduced-motion support, and colour is never the only signal.
 - **The old app’s classic failures** each get a regression test or a manual QA item: fails to start (public forum posts report Windows error 0xc0000142 for Electronics Workbench 5.12 even after reinstalling, and a ‘disc must be in the drive’ check in some editions); blurry or tiny on high-DPI screens; cryptic ‘cannot simulate’ errors; lost work after a crash; corrupt files; a slow or frozen interface. Confirm the real list with the human during R1.
-- **Verification targets after the §11 transition.** `npm run check` is the fast per-commit check: typecheck, lint, unit tests of the changed packages, and data validation. `npm run verify` is the full gate that runs in CI on Ubuntu for every push: the fast check plus the whole Truth Suite, the desktop build, and the end-to-end smoke test. The Windows installer is built only on tags and release branches, plus a weekly smoke build.
+- **Verification targets after the §11 transition.** `npm run check` is the fast per-commit check: typecheck, lint, unit tests of the changed packages, and data validation. `npm run verify` is the full gate that runs in CI on Ubuntu for every push: the fast check plus the whole Truth Suite, the web build, every native build in scope for that milestone, and the end-to-end smoke test. The Windows installer is built only on tags and release branches, plus a weekly smoke build.
 
 ## 16. Authorship, credit, licence, and the school
 
@@ -528,7 +533,7 @@ The textbook labs are what students and teachers use most, so they get the stric
 3. **Pin-level truth.** Every IC the book uses gets its manufacturer pinout and function table recorded in `docs/FACTS.md` with the datasheet source; the app’s DIP drawing, pin numbers, and behaviour are tested against it. Never write a pinout from memory.
 4. **Coverage matrix.** `docs/FIDELITY.md` lists all 32 exercises and 5 question sets with these columns: circuit built, truth table verified, assertion written, checklist form rendered, human verified (initials, date), teacher verified. A chapter release cannot ship with an empty cell in the first four columns of that chapter’s rows; npm run fidelity generates the matrix from data/labs, so it is never typed by hand.
 5. **Question sets.** Every end-of-chapter question that a circuit or truth table can answer becomes an auto-checkable item; definition questions become model-answer cards the teacher can edit. Cross-check answers as in step 2.
-6. **Human sign-off.** The human and one teacher walk through every exercise on a Dell lab laptop and tick the matrix. Findings go to `docs/FIDELITY.md`.
+6. **Human sign-off.** The human and one teacher walk through every exercise on a shared school laptop and tick the matrix. Findings go to `docs/FIDELITY.md`.
 
 ## 18. Classroom reality: design rules for an Iraqi vocational school
 
@@ -536,7 +541,9 @@ Section 18 describes the room and the design assumptions behind the product. A f
 
 ### 18.1 The room
 
-- Reference hardware (the budgets in Section 15 must also pass here): 15 shared Dell laptops, Intel Core i5 5th generation (Intel HD 5500 graphics), 8 GB RAM, NVMe SSD, Windows 10; one laptop per three students; about 50 students per class; students who own laptops bring them. The old desktop PCs are unused; do not target them.
+- School hardware reported by the owner (D-21). Include Dell OptiPlex 3020 desktops with fourth-generation Core i5 and integrated graphics, plus machines with a low-end card such as a GeForce GT 610 if present. Include older dual-core and quad-core Intel desktops. Confirm their exact processors, RAM, operating systems and graphics before reporting results.
+- Shared laptops include sixth- and eighth-generation Core i5 U-series systems with 8 GB RAM and NVMe storage. Classroom planning assumes roughly three students per shared laptop. Record the actual machine used. A discrete GPU is never required.
+- Measure the §15 budgets. Exercise normal editing and separately stress 64 independent feedback loops. Check that a healthy nearby gate still works, only unstable loops produce warnings, and all affected outputs recover. Do not equate a Node benchmark with browser or device performance.
 - Network: no internet. A spare Wi-Fi router becomes the class network (Section 20). Power cuts happen: laptops keep running on battery while the router may not. Everything must survive a dropped network and a sudden shutdown.
 - Teaching: the teacher usually projects from a laptop; the lab uses the main work board and the textbook checklist form; marks are out of 100 (confirm the pass mark with the school); the Ministry textbook is the syllabus.
 - The vocational secondary stage is three years, so Grade 2 is the middle year; the school year runs from late September to May.
@@ -646,7 +653,7 @@ Every submission keeps its timestamped command log (at most 200 KB per student p
 
 ### 20.11 Testing the network features
 
-A load-test script (`tools/loadtest`) simulates 40 clients. Chaos tests drop packets, disconnect clients at random, send duplicate names and malformed messages, and replay old messages; CI runs them. Targets: Host CPU under 40% with 40 clients on the Dell reference laptop; no student data lost across a forced Wi-Fi drop; rejoin within 10 seconds. The human also tests with the real old router and records the result in `docs/MANUAL_QA.md`.
+A load-test script (`tools/loadtest`) simulates 40 clients. Chaos tests drop packets, disconnect clients at random, send duplicate names and malformed messages, and replay old messages; CI runs them. Targets: Host CPU under 40% with 40 clients on the school hardware in §18.1; no student data lost across a forced Wi-Fi drop; rejoin within 10 seconds. The human also tests with the real old router and records the result in `docs/MANUAL_QA.md`.
 
 ## 21. Importer for the school’s old circuit files (its own release after v1.0; it never gates a chapter release)
 
@@ -678,7 +685,7 @@ A card is a small file `tasks/T-<id>.md`: goal (one sentence), requirement IDs, 
 
 ### 22.3 The verification pyramid
 
-1. Types and lint (every edit). 2. Unit tests with known answers (every slice). 3. Property-based tests for simplifiers, converters, and the netlist (fast-check). 4. Golden files: stored truth tables, timing diagrams, and imported-circuit results; a change needs a written reason. 5. Textbook triangulation (17.6). 6. End-to-end tests with Playwright, including Arabic and RTL. 7. CI on a clean machine. 8. A human trial on the Dell laptop. Higher layers never excuse missing lower layers.
+1. Types and lint (every edit). 2. Unit tests with known answers (every slice). 3. Property-based tests for simplifiers, converters, and the netlist (fast-check). 4. Golden files: stored truth tables, timing diagrams, and imported-circuit results; a change needs a written reason. 5. Textbook triangulation (17.6). 6. End-to-end tests with Playwright, including Arabic and RTL. 7. CI on a clean machine. 8. A human trial on a school laptop. Higher layers never excuse missing lower layers.
 
 ### 22.4 Checks against self-deception
 
@@ -773,7 +780,7 @@ API keys live only in the provider tool’s secret store or in environment varia
 - **Vitest, fast-check, Playwright (`@playwright/test`), `@axe-core/playwright`, ESLint, Prettier, TypeScript, Zod:** the verification pyramid (22.3).
 - **gitleaks:** secret scanning in the pre-commit hook and in CI.
 - **poppler (`pdftotext`, `pdftoppm`):** read the textbook locally. Add Tesseract with the Arabic language pack only if a page has no text layer.
-- **electron, electron-builder, `@electron/fuses`:** desktop shell, packaging, hardening.
+- **Native tooling.** Review compilers, UI toolkits and packaging tools under §25.1 before adding them. Electron packaging is retired under D-20.
 - **i18next and i18next-parser:** translations. **`exceljs`:** Excel export.
 - **Fonts** through `@fontsource` packages: IBM Plex Sans, IBM Plex Sans Arabic, IBM Plex Mono (SIL OFL). Confirm the exact package names and licences when installing.
 - **Later:** `ws`, `qrcode`, and `bonjour-service` (Live Link); ngspice (Analog Pack).
@@ -806,7 +813,7 @@ Honours follow results that others can see and verify. The aim is a tool a schoo
 ### 26.2 The evidence kit (the agent drafts, the human edits, the school approves)
 
 1. A one-page project summary in Arabic and English (problem, solution, users, results).
-2. A three-minute demo video script (Arabic voice-over, screen capture on the Dell laptops).
+2. A three-minute demo video script (Arabic voice-over, screen capture on a school laptop).
 3. Screenshots with sample names only.
 4. A teacher letter template in Arabic that a teacher adapts and signs.
 5. A principal’s support-letter template.
@@ -924,7 +931,7 @@ Review pull request <number> as a reviewer from a different model family than th
 9. How lab work is marked in full: the checklist rows add up to 50%, so where do the other marks come from?
 10. The wording of the AI-assistance sentence (16.4).
 
-**Decisions in version 2.1 (December 9, 2026):** the platform is both: a web build first (one self-contained HTML file, R1) and an Electron wrapper (R2), from the same code; bench instruments such as the oscilloscope are dropped for good, while the timing diagram stays because flip-flop and counter chapters usually use it (confirm on the pages); the team is three people (Section 30); the free-token plan and the FreeLLMAPI chains are in Section 31; the always-on prompt is capped (AGENTS.md at most 100 lines); commits carry the identity of the human who ran each agent.
+**Historical only. Platform plan superseded by D-20. Decisions in version 2.1 (December 9, 2026):** the platform is both: a web build first (one self-contained HTML file, R1) and an Electron wrapper (R2), from the same code; bench instruments such as the oscilloscope are dropped for good, while the timing diagram stays because flip-flop and counter chapters usually use it (confirm on the pages); the team is three people (Section 30); the free-token plan and the FreeLLMAPI chains are in Section 31; the always-on prompt is capped (AGENTS.md at most 100 lines); commits carry the identity of the human who ran each agent.
 
 **New open questions:** the contributors’ consent to the credit line and the licence line; the GitHub organisation name; whether Chapters 4 and 5 of the book use timing diagrams (a page check).
 
@@ -975,7 +982,7 @@ Writer sessions are for data and words: exercise cards, glossary, IC records, qu
 
 ### 29.10 Platform decision (resolved)
 
-Resolved on 2026-12-09: the human wants both a web build and a desktop app, from the same code. The web build comes first (R1: one self-contained HTML file) and the Electron wrapper follows in R2 (D-05, D-06). Quote the human’s sentence in ADR D-0001. The earlier note about an Arabic-only version is not confirmed: keep every string translatable and Arabic complete (Law 9); English may lag and be marked needs-review until the human says otherwise.
+D-20 replaces the old desktop wrapper proposal. The web build comes first and remains a permanent release. Native Windows, Debian, Arch Linux and Android applications follow §5. Keep Arabic complete and mark English drafts for review (Law 9).
 
 ## 30. The team: three humans, many agents
 
@@ -986,7 +993,7 @@ DAIRA has three human contributors. This section keeps three people and their ag
 - **Fajer Abedalnabie (فجر عبدالنبي):** creator and project lead; product owner; the voice of the teachers and the textbook; reviews everything a user sees (interface, Arabic text, printed forms); owns the web front end.
 - **Ali Adnan** (computer science, ‘wyrm’): reviews algorithms and tests (kernel, logic converter, Karnaugh-map code, grading, CI).
 - **Ali Hanni** (computer engineering, ‘mighty Ali’): the hardware truth. Verifies every pinout, function table, and LED or supply calculation in `docs/FACTS.md` and `data/ics` against the datasheet.
-- **Lanes:** A engine and tools (`packages/core`, `tools`); B interface and web build (`packages/ui`, `apps/web`); C data and fidelity (`data`, `docs/FIDELITY.md`); D packaging and platform releases (D-17). Each lane has a human owner. Use lane-owner review or the D-18 independent review route in §30.3. Respect any required GitHub approvals.
+- **Lanes:** A engine and tools (`packages/core`, `tools`); B interface and web build (`packages/ui`, `apps/web`); C data and fidelity (`data`, `docs/FIDELITY.md`); D packaging and platform releases (D-20). Each lane has a human owner. Use lane-owner review or the D-18 independent review route in §30.3. Respect any required GitHub approvals.
 
 ### 30.2 Claiming work
 
