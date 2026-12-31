@@ -12,7 +12,8 @@
 | T-0007 | Demo exits non-zero on MISMATCH | Fajer | merged via PR #8 | `agent/T-0007-demo-exit` |
 | T-0008 | Kernel run-state fixes | Fajer | merged via PR #9 | `agent/T-0008-kernel-run-state` |
 | T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
-| T-0010 | Official competition scope and release rules | Fajer | locally verified | `agent/T-0010-competition-scope` |
+| T-0010 | Official competition scope and release rules | Fajer | merged via PR #11 | `agent/T-0010-competition-scope` |
+| T-0011 | Stable feedback and downstream recovery | Fajer | in progress | `agent/T-0011-feedback` |
 
 ## R1 competition sequence
 
