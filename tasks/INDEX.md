@@ -13,7 +13,7 @@
 | T-0008 | Kernel run-state fixes | Fajer | merged via PR #9 | `agent/T-0008-kernel-run-state` |
 | T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
 | T-0010 | Official competition scope and release rules | Fajer | merged via PR #11 | `agent/T-0010-competition-scope` |
-| T-0011 | Stable feedback and downstream recovery | Fajer | in progress | `agent/T-0011-feedback` |
+| T-0011 | Stable feedback and downstream recovery | Fajer | locally verified | `agent/T-0011-feedback` |
 
 ## R1 competition sequence
 
@@ -21,7 +21,7 @@ The first open item is the next card to write and claim. Split any item exceedin
 
 | Order | Requirement | Work | Acceptance example |
 | --- | --- | --- | --- |
-| 1 | S2, S4 | Reproduce and correct feedback failures | Stable loops work in either order. When a NAND loop stops at 1, a following inverter reads 0. |
+| 1 | S2, S4 | Covered by T-0011 | Stable loops work in either order. When a NAND loop stops at 1, a following inverter reads 0. |
 | 2 | S2 | Provide a public core entry point | A clean build can import the package and run all four AND rows with no DOM. |
 | 3 | L1, L2 | Map Chapter 1 and the checklist to the private textbook | Seven exercises with page references and independently calculated answers. Only original writing enters Git. |
 | 4 | Q1, E1 | Complete the design plan and teacher review | Arabic controls, readable signals without colour and a left-to-right diagram at classroom resolution. |

@@ -7,10 +7,8 @@
  * simulation time, then delta cycle, then insertion sequence.
  *
  * The delta-depth cap measures how deep the delta cycles get at a single
- * timestamp — not how many events there are. When the cap is reached, the
- * kernel lazily checks whether the propagating net lies on a feedback cycle
- * (forward reachability via dependents intersected with backward reachability
- * via gate inputs). Acyclic chains keep propagating; cycle nets are frozen at
+ * timestamp. At the cap, check for repeated feedback states across deltas.
+ * A long input path can still settle. Only repeating loops are frozen at
  * `X`, `W_OSCILLATION` is recorded, and downstream controlling values still
  * resolve (e.g. `AND(X, 0) = 0`). Detection is always on; when a primary input
  * changes, any frozen loop reachable from it is unfrozen and every net in that
@@ -53,6 +51,15 @@ interface Gate {
   output: string;
 }
 
+interface FeedbackProbe {
+  loop: Set<string>;
+  inputs: Set<string>;
+  active: Set<string>;
+  state: string;
+  span: number;
+  remaining: number;
+}
+
 interface FrozenLoop {
   readonly nets: string[];
   readonly savedValues: Map<string, Val>;
@@ -87,6 +94,10 @@ export class DigitalKernel {
   private readonly frozenLoops: FrozenLoop[] = [];
   private readonly diagnosticsList: Diagnostic[] = [];
 
+  private readonly changes: string[] = [];
+  private readonly queued = new Set<string>();
+  private readonly probes = new Map<string, FeedbackProbe | null>();
+  private readonly acyclic = new Set<string>();
   private readonly queue = new MinHeap<Event>(eventCmp);
   private seqCounter = 0;
   private gateCounter = 0;
@@ -242,6 +253,15 @@ export class DigitalKernel {
         throw new DairaError('E_SIM_LIMIT', `run event budget (${this.eventBudget}) exceeded`);
       }
       this.process(event);
+      const next = this.queue.peek();
+      if (next?.time !== event.time) {
+        this.probes.clear();
+        this.changes.length = 0;
+      } else if (next.delta !== event.delta && this.changes.length) {
+        this.checkFeedback(event.time, next.delta);
+        this.changes.length = 0;
+      }
+      if (next?.time !== event.time || next.delta !== event.delta) this.queued.clear();
       if (event.time > this.horizon) this.horizon = event.time;
     }
     if (limitTime !== undefined && limitTime > this.horizon) {
@@ -282,25 +302,77 @@ export class DigitalKernel {
   }
 
   private scheduleDependents(net: string, time: number, delta: number): void {
-    if (delta >= this.deltaCap && !this.handleDeltaCap(net)) return;
     const deps = this.dependents.get(net);
-    if (deps === undefined) return;
-    for (const out of deps) {
-      this.queue.push({ kind: 'eval', net: out, time, delta, seq: this.seqCounter++ });
+    if (!deps) return;
+    if (delta >= this.deltaCap) this.changes.push(net);
+    // A delayed enable can arrive from another gate after a loop has frozen.
+    if (deps.some((out) => this.oscillatingNetsSet.has(out))) {
+      this.unfreezeReachableFrom(net, time, delta);
     }
+    for (const out of deps) this.enqueue(out, time, delta, net);
   }
 
-  /**
-   * Called when delta depth reaches the cap while propagating from `net`.
-   * Acyclic nets keep propagating (returns true). Cycle nets are frozen with
-   * their whole strongly connected component at X (returns false).
-   */
-  private handleDeltaCap(net: string): boolean {
-    if (this.oscillatingNetsSet.has(net)) return false;
-    const loop = this.findLoop(net);
-    if (loop === undefined) return true;
-    this.freezeLoop(loop);
-    return false;
+  private enqueue(net: string, time: number, delta: number, source?: string): void {
+    // A new external drive invalidates the old cycle, even if the same pulse
+    // arrives twice. Only changes generated within the loop can prove a cycle.
+    const probe = this.probes.get(net);
+    if (probe && source !== undefined && !probe.loop.has(source)) {
+      probe.state = '';
+      probe.span = 1;
+      probe.remaining = 0;
+    }
+    // All evaluations requested in this delta target the next one. Keep the first.
+    if (this.queued.has(net)) return;
+    this.queued.add(net);
+    this.queue.push({ kind: 'eval', net, time, delta, seq: this.seqCounter++ });
+  }
+
+  /** Compare complete delta waves, never individual events or fan-out counts. */
+  private checkFeedback(time: number, delta: number): void {
+    const checked = new Set<FeedbackProbe>();
+    for (const net of new Set(this.changes)) {
+      if (this.acyclic.has(net)) continue;
+      let probe = this.probes.get(net);
+      // A single transition, however late, is insufficient evidence of feedback.
+      if (probe === undefined) {
+        this.probes.set(net, null);
+        continue;
+      }
+      if (probe === null) {
+        // A known component already includes every gate on a return path.
+        // Skip repeated graph walks down a long chain leaving that component.
+        const candidate = this.gates.get(net)?.inputs.some((n) =>
+          this.gates.has(n) && !this.acyclic.has(n) && !this.probes.get(n));
+        const loop = candidate && this.findLoop(net);
+        if (!loop) {
+          this.acyclic.add(net);
+          continue;
+        }
+        const inputs = new Set<string>();
+        for (const n of loop) for (const input of this.gates.get(n)!.inputs) inputs.add(input);
+        probe = { loop, inputs, active: new Set(), state: '', span: 1, remaining: 0 };
+        for (const n of loop) this.probes.set(n, probe);
+      }
+      if (checked.has(probe)) continue;
+      checked.add(probe);
+      // Input values include every loop output. The ordered changes determine
+      // the evaluation order for the next delta.
+      const { inputs, loop } = probe;
+      const wave = this.changes.filter((n) => inputs.has(n));
+      const state = JSON.stringify([[...inputs].map((n) => this.currentValue(n)), wave]);
+      // Only nets that changed during the repeated period are oscillating.
+      for (const n of wave) if (loop.has(n)) probe.active.add(n);
+      if (state === probe.state) {
+        for (const n of loop) this.probes.delete(n);
+        this.freezeLoop(probe.active, time, delta);
+      } else if (--probe.remaining <= 0) {
+        // Brent's cycle detection retains just one checkpoint per loop.
+        probe.active.clear();
+        probe.state = state;
+        probe.remaining = probe.span;
+        probe.span *= 2;
+      }
+    }
   }
 
   /**
@@ -342,7 +414,7 @@ export class DigitalKernel {
     return loop.size > 0 ? loop : undefined;
   }
 
-  private freezeLoop(loop: Set<string>): void {
+  private freezeLoop(loop: Set<string>, time: number, delta: number): void {
     const loopNets = [...loop].sort();
     const savedValues = new Map<string, Val>();
     for (const net of loopNets) {
@@ -350,9 +422,10 @@ export class DigitalKernel {
       this.oscillatingNetsSet.add(net);
       this.values.set(net, 'X');
     }
-    for (const net of loopNets) {
-      this.freezeAndPropagate(net);
-    }
+    // A newly unknown input can stop a downstream oscillator. Recheck those
+    // loops before registering this one, so it cannot wake itself.
+    if (this.frozenLoops.length) this.unfreezeReachableFrom(loopNets[0]!, time, delta);
+    this.enqueueOutside(loop, time, delta);
     const diagnostic: Diagnostic = {
       code: 'W_OSCILLATION',
       message: `Delta-depth cap (${this.deltaCap}) exceeded; feedback loop [${loopNets.join(', ')}] frozen at X.`,
@@ -363,7 +436,7 @@ export class DigitalKernel {
   }
 
   /**
-   * Unfreeze frozen loops reachable from a changed primary input. Each
+   * Unfreeze loops reachable from a changed input. Each
    * unfrozen loop's warning is removed, its pre-freeze values are restored,
    * and every net in the loop is scheduled for re-evaluation (X is a fixed
    * point, so re-evaluating from X could never detect ongoing oscillation).
@@ -391,25 +464,20 @@ export class DigitalKernel {
       if (diagIndex !== -1) this.diagnosticsList.splice(diagIndex, 1);
       this.frozenLoops.splice(i, 1);
       for (const loopNet of frozen.nets) {
-        this.queue.push({ kind: 'eval', net: loopNet, time, delta, seq: this.seqCounter++ });
+        this.probes.delete(loopNet);
+        this.enqueue(loopNet, time, delta);
       }
+      // Restoring X to the saved value is itself a transition. A gate whose
+      // re-evaluation matches that value will not schedule its own fan-out.
+      this.enqueueOutside(new Set(frozen.nets), time, delta);
     }
   }
 
-  /** Freeze `net` at X, then re-evaluate its dependents so controlling values resolve. */
-  private freezeAndPropagate(net: string): void {
-    this.values.set(net, 'X');
-    const deps = this.dependents.get(net);
-    if (deps === undefined) return;
-    for (const out of deps) {
-      const gate = this.gates.get(out);
-      if (gate === undefined) continue;
-      if (this.oscillatingNetsSet.has(out)) continue;
-      const inputValues = gate.inputs.map((n) => this.currentValue(n));
-      const newOut = evaluateGate(gate.kind, inputValues);
-      if (newOut === this.currentValue(out)) continue;
-      this.values.set(out, newOut);
-      this.freezeAndPropagate(out);
+  private enqueueOutside(loop: Set<string>, time: number, delta: number): void {
+    for (const net of loop) {
+      for (const out of this.dependents.get(net) ?? []) {
+        if (!loop.has(out)) this.enqueue(out, time, delta, net);
+      }
     }
   }
 }
