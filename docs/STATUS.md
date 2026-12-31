@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** R1 started. PRs #1–#11 merged. Standalone prototypes remain local.
+**State:** R1 in development. PRs #1–#14 merged. The historical archive is separate from all official builds.
 **Last updated:** 2026-12-31
 
 ## Baseline
@@ -23,18 +23,23 @@
 - [x] T-0009 (#10) excludes standalone demos and private files. CI checks the Git index. Main requires a PR and passing CI.
 - [x] T-0010 (#11) records the independent competition build, reviewed merges and platform plan in D-17 to D-19.
 
+- [x] T-0011 (#12) corrected false oscillation warnings and stale outputs. Baseline for Day 2 was `f2348cd`, 146 tests passed.
+- [x] T-0012 (#13) made `@daira/core` importable. [Merged CI](https://github.com/xgae/daira/actions/runs/52959935863) passed 146 Vitest and 2 Node tests.
+- [x] T-0013 (#14) set the native targets, classroom devices and browser matrix in D-20 to D-22. [Merged CI](https://github.com/xgae/daira/actions/runs/52960360713) passed.
+- [x] [Standalone archive](https://github.com/xgae/daira/releases/tag/archive-standalone-demos) contains unchanged 0.7.0 beta and 1.1.1 ZIPs, the 1.1 redirect and checksums. All four GitHub asset hashes matched. Prerelease, excluded from Latest.
+
 ## In progress
-- T-0011 fixes false oscillation warnings and stale downstream values. Nine of the initial twelve new tests failed before the fix. The focused suite now covers 16 cases. The CLI AND demo passes all four rows.
+- T-0014 verifies 64 independent loops and a 200-gate switch. Both targeted tests passed. See [device checks and measured Node results](MANUAL_QA.md).
 
 ## Next
-1. Expose the public core entry point and test a clean package import.
-2. Map Chapter 1 and the checklist, then plan the Arabic editor.
+1. Map Chapter 1 exercises and the checklist to the private textbook. Only independently written data may enter Git.
+2. Plan the Arabic editor and test the official offline artifact on the §18.1 device matrix.
 
 ## Known issues / not verified
-- `packages/core/package.json` points to missing `dist/index.js`. Benchmark many independent oscillators and extract cycle detection from the growing kernel in a separate card.
+- Extract cycle detection from the growing kernel in a separate card. The 64-loop stress case is longer than a frame on the development laptop. Keep it off the UI thread.
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- The official app has no browser build or platform releases yet. Demo builds and tests are separate.
+- The official app has no HTML or native release yet. Brave, Helium, Edge, Chrome, native parity and school device performance remain unverified.
 
 ## Needs the human
 - Competition submission date is still unknown. This does not block engineering.
