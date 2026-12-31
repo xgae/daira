@@ -20,7 +20,8 @@
 | T-0015 | Chapter 1 evidence and checklist map | Fajer | merged via PR #16 | `agent/T-0015-chapter-map` |
 | T-0016 | Editor design and teacher review sheet | Fajer | merged via PR #17, interviews pending | `agent/T-0016-editor-plan` |
 | T-0017 | Compile digital wiring | Fajer | merged via PR #18 | `agent/T-0017-digital-wiring` |
-| T-0018 | Truth tables from connected circuits | Fajer | table engine implemented | `agent/T-0018-circuit-tables` |
+| T-0018 | Truth tables from connected circuits | Fajer | merged via PR #19 | `agent/T-0018-circuit-tables` |
+| T-0019 | Single-file offline engine check | Fajer | in progress | `agent/T-0019-offline-check` |
 
 ## R1 competition sequence
 
