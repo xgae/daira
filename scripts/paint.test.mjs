@@ -60,3 +60,57 @@ test('pin, body, wire and empty space stay distinct', () => {
   assert.equal(hit(sheet, {x:110,y:-90}, 1).wire, 4);
   assert.deepEqual(hit(sheet, {x:0,y:0}, 1), {});
 });
+
+test('aligned switches feeding four gate pins keep individually selectable vertical wires', () => {
+  // All traces cross y=-100. There is 200px of clear space from x=60 to x=260.
+  const sources = [0,1,2,3].map(i => ({
+    id:'I'+i, kind:'SWITCH', value:0, x:0, y:-640+i*140,
+  }));
+  const parts = [...sources, { id:'G', kind:'AND', inputs:4, x:320, y:0 }];
+  const wires = ['A','B','C','D'].map((pin,i) => ({
+    from:{ componentId:'I'+i, pin:'Y' }, to:{ componentId:'G', pin },
+  }));
+  for (const [i,x] of [100,140,180,220].entries()) {
+    assert.equal(hit({parts,wires}, {x,y:-100}, 1).wire, i);
+  }
+  assert.deepEqual(branches({parts,wires}), []);
+});
+
+test('three adjacent wires stay separately selectable at the minimum spacing', () => {
+  const sources = [0,1,2].map(i => ({
+    id:'S'+i, kind:'SWITCH', value:0, x:0, y:-500+i*140,
+  }));
+  const parts = [...sources, { id:'U', kind:'OR', inputs:3, x:150, y:0 }];
+  const wires = ['A','B','C'].map((pin,i) => ({
+    from:{ componentId:'S'+i, pin:'Y' }, to:{ componentId:'U', pin },
+  }));
+  for (const [i,x] of [67.5,75,82.5].entries()) {
+    assert.equal(hit({parts,wires}, {x,y:-100}, 1).wire, i);
+    assert.equal(hit({parts,wires}, {x,y:-100}, 0.5).wire, i);
+  }
+});
+
+test('backward wires from two aligned switches separate on both sides of a gate', () => {
+  const parts = [
+    { id:'S1', kind:'SWITCH', x:220, y:0, value:1 },
+    { id:'S2', kind:'SWITCH', x:220, y:150, value:0 },
+    { id:'G', kind:'AND', x:0, y:0 },
+  ];
+  const wires = ['A','B'].map((pin,i) => ({
+    from:{ componentId:'S'+(i+1), pin:'Y' }, to:{ componentId:'G', pin },
+  }));
+  for (const [i,xs] of [[300,-80],[310,-90]].entries()) {
+    for (const x of xs) assert.equal(hit({parts,wires}, {x,y:-40}, 1).wire, i);
+  }
+});
+
+test('fit keeps the outermost return wire inside a short canvas', () => {
+  const src = { id:'S', kind:'SWITCH', x:220, y:0, value:1 };
+  const dest = { id:'G', kind:'AND', inputs:4, x:0, y:150 };
+  const wires = [{ from:{ componentId:'S', pin:'Y' }, to:{ componentId:'G', pin:'D' } }];
+  const {x,y,k} = fit({parts:[src,dest],wires}, 902, 400);
+  for (const p of route(pins(src)[0],pins(dest)[3],4)) {
+    assert.ok(x+k*p.x >= 5 && x+k*p.x <= 897);
+    assert.ok(y+k*p.y >= 5 && y+k*p.y <= 395);
+  }
+});

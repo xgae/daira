@@ -145,6 +145,7 @@ section{min-height:0;display:grid;grid-template-rows:auto 1fr auto;min-width:0}
 #cancel{padding:4px;color:#8b381d}.levels{gap:8px;flex-wrap:wrap}
 .reading{flex:1;min-width:70px;background:#edf3fa;color:#365d80;border-radius:7px;display:flex;align-items:center;justify-content:space-between;padding:9px 13px;font:bold 16px Arial}
 .reading[data-level="1"]{color:#006451;background:#d9f5e9}.reading b{font:700 23px monospace}
+.reading[data-level="X"]{color:#932f17;background:#ffebe0}.reading[data-level="Z"]{color:#653799;background:#f1e9fc}
 .scroll{overflow:auto;max-height:42vh;border:1px solid var(--edge);border-radius:8px}
 table{border-collapse:collapse;text-align:center;width:100%;font:16px/1.45 monospace}
 th,td{padding:8px 5px}th{background:var(--soft);position:sticky;top:0;color:var(--sub)}
@@ -154,6 +155,15 @@ p{color:var(--sub);line-height:1.7;margin:5px;font-size:14px}.warning{color:#924
 footer{border-top:1px solid var(--edge);background:#f7faf9;color:var(--sub);font-size:13px;min-height:36px;padding:6px 18px;justify-content:space-between}
 .legend{gap:16px}.legend b{color:var(--green);font:700 15px monospace}
 .legend span:nth-child(2) b{color:#365d80}.legend span:nth-child(3) b{color:#ac3922}.legend span:last-child b{color:#69429b}
+@media(max-height:760px){
+  #bin{padding-block:10px}#bin h2{margin-bottom:6px}#list h3{margin-block:9px 3px}
+  #list button{min-height:38px;padding-block:2px}label{margin-top:6px;padding-top:6px}
+}
+@media(max-height:660px){
+  header{padding-block:6px}.hint{min-height:36px}footer{min-height:30px;padding-block:3px}
+  #list button{min-height:32px;padding-block:0}.symbol{height:28px}
+  #bin input,select{padding-block:4px}
+}
 @media(max-width:1050px){.brand span,.bar strong{display:none}main{grid-template-columns:184px minmax(0,1fr) 212px}aside{padding:12px 9px}header{padding:9px;gap:4px}}
 @media(max-width:800px){header{flex-wrap:wrap}main{grid-template-columns:150px 1fr;grid-template-rows:minmax(320px,1fr) auto;overflow:auto}
 #data{grid-column:1/-1;max-height:205px;border-top:1px solid var(--edge)}#list span,.legend{display:none}
