@@ -23,7 +23,8 @@
 | T-0018 | Truth tables from connected circuits | Fajer | merged via PR #19 | `agent/T-0018-circuit-tables` |
 | T-0019 | Single-file offline engine check | Fajer | merged via PR #20 | `agent/T-0019-offline-check` |
 | T-0020 | Day 3 evidence and remaining work | Fajer | merged via PR #21 | `agent/T-0020-day-three` |
-| T-0021 | Move teacher feedback to the release gate | Fajer | D-23 recorded | `agent/T-0021-teacher-review` |
+| T-0021 | Move teacher feedback to the release gate | Fajer | merged via PR #22 | `agent/T-0021-teacher-review` |
+| T-0022 | Circuit editor operations and readings | Fajer | edit tests passed | `agent/T-0022-editor-model` |
 
 ## R1 competition sequence
 
