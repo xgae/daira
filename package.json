@@ -13,11 +13,11 @@
   "scripts": {
     "check": "npm run typecheck && npm test && npm run check:core && npm run check:offline && npm run check:board",
     "check:board": "tsc --ignoreConfig --outDir apps/web/dist --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --module NodeNext --target ES2022 apps/web/panel.ts && node --test scripts/board.test.mjs scripts/paint.test.mjs scripts/panel.test.mjs",
-    "check:offline": "tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --module NodeNext --target ES2022 apps/web/engine-check.ts && node --test scripts/build-offline.mjs",
+    "check:offline": "tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --module NodeNext --target ES2022 apps/web/engine-check.ts apps/web/editor.ts && node --test scripts/build-offline.mjs",
     "check:core": "tsc -p packages/core/tsconfig.build.json && node --test packages/core/test/public-entry.test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "build": "npm run build --workspace @daira/core",
+    "build": "npm run build --workspace @daira/core && npm run check:offline",
     "demo": "npm run build --workspace @daira/core && node packages/core/dist/demo-main.js"
   },
   "devDependencies": {
