@@ -17,7 +17,8 @@
 | T-0012 | Public core entry point | Fajer | merged via PR #13 | `agent/T-0012-core-entry` |
 | T-0013 | Native apps, school PCs and standalone archive | Fajer | merged via PR #14 | `agent/T-0013-native-plan` |
 | T-0014 | Classroom circuit stress and device checks | Fajer | merged via PR #15, device trials pending | `agent/T-0014-classroom-checks` |
-| T-0015 | Chapter 1 evidence and checklist map | Fajer | locally verified | `agent/T-0015-chapter-map` |
+| T-0015 | Chapter 1 evidence and checklist map | Fajer | merged via PR #16 | `agent/T-0015-chapter-map` |
+| T-0016 | Editor design and teacher review sheet | Fajer | in progress | `agent/T-0016-editor-plan` |
 
 ## R1 competition sequence
 
