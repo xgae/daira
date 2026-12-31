@@ -16,7 +16,7 @@
  * loop's `W_OSCILLATION` is removed. A per-run event budget throws
  * `E_SIM_LIMIT` if a single `run()`/`runUntil()` call runs away.
  */
-import { assertGateArity, evaluateGate, type GateKind, type Val } from './values.js';
+import { assertGateArity, evaluateGate, resolveDrivers, type GateKind, type Val } from './values.js';
 import { DairaError } from './errors.js';
 import { MinHeap, type Compare } from './priority-queue.js';
 
@@ -46,7 +46,7 @@ type Event =
   | { time: number; delta: number; seq: number; kind: 'eval'; net: string };
 
 interface Gate {
-  kind: GateKind;
+  kind: GateKind | 'RESOLVE';
   inputs: string[];
   output: string;
 }
@@ -148,9 +148,10 @@ export class DigitalKernel {
    * gate's own output for a feedback loop). `name` defaults to the next
    * `U<n>` and is returned as the gate's output net.
    */
-  gate(kind: GateKind, inputs: readonly string[], name?: string): string {
+  gate(kind: Gate['kind'], inputs: readonly string[], name?: string): string {
     this.assertTopologyMutable('gate');
-    assertGateArity(kind, inputs.length);
+    if (kind !== 'RESOLVE') assertGateArity(kind, inputs.length);
+    else if (inputs.length < 2) throw new DairaError('E_BAD_ARITY', 'resolution needs multiple sources');
     if (name !== undefined && (this.gates.has(name) || this.primaries.has(name))) {
       throw new DairaError('E_DUPLICATE_NET', `gate: net "${name}" is already defined`);
     }
@@ -294,7 +295,7 @@ export class DigitalKernel {
     // A frozen (oscillating) net keeps its value; do not re-drive it.
     if (this.oscillatingNetsSet.has(event.net)) return;
     const inputValues = gate.inputs.map((n) => this.currentValue(n));
-    const out = evaluateGate(gate.kind, inputValues);
+    const out = gate.kind === 'RESOLVE' ? resolveDrivers(inputValues) : evaluateGate(gate.kind, inputValues);
     const old = this.currentValue(event.net);
     if (old === out) return;
     this.values.set(event.net, out);
