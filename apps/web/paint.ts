@@ -14,27 +14,36 @@ export function zoom(v: View, p: Point, scale: number): View {
 export function fit(sheet: Sheet, width: number, height: number): View {
   if (!sheet.parts.length) return { x: width/2, y: height/2, k: 1 };
   const xs = sheet.parts.map(p => p.x), ys = sheet.parts.map(p => p.y);
-  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-  const k = Math.min(1.4, Math.max(1,width)/(right-left+240), Math.max(1,height)/(bottom-top+200));
+  const left = Math.min(...xs), right = Math.max(...xs), bottom = Math.max(...ys)+100;
+  let top = Math.min(...ys)-100;
+  for (const line of paths(sheet, sheet.parts.flatMap(pins))) {
+    for (const p of line) top = Math.min(top, p.y-20);
+  }
+  const k = Math.min(1.4, Math.max(1,width)/(right-left+240), Math.max(1,height)/(bottom-top));
   return { x: (width - k*(left+right))/2, y: (height - k*(top+bottom))/2, k };
 }
 
-export function route(out: Pin, dest: Pin): Point[] {
+export function route(out: Pin, dest: Pin, inputs = 2): Point[] {
+  const index = 'ABCD'.indexOf(dest.pin);
   if (dest.x - out.x < 30) {
-    const x = out.x+20, end = dest.x-20, y = Math.min(out.y,dest.y)-70;
+    const clearance = 20 + index*10;
+    const x = out.x+clearance, end = dest.x-clearance, y = Math.min(out.y,dest.y)-60-clearance;
     return [out, { x, y: out.y }, { x,y }, { x: end,y }, { x: end,y: dest.y }, dest];
   }
   if (out.y === dest.y) return [out,dest];
-  const lane = dest.pin === 'A' || dest.pin === 'C' ? 0.33 : 0.67;
-  const x = snap(out.x + (dest.x-out.x)*lane);
+  // Divide the channel by input count. In tight spaces snapping could merge distinct traces.
+  const spacing = (dest.x-out.x)/(inputs+1);
+  const bend = out.x + (index+1)*spacing;
+  const x = spacing < 10 ? bend : snap(bend);
   return [out, { x, y: out.y }, { x, y: dest.y }, dest];
 }
 
 function paths(sheet: Sheet, terminals: Pin[]) {
   const index = new Map(terminals.map(p => [p.key,p]));
+  const counts = new Map(sheet.parts.map(p => [p.id, 'inputs' in p ? p.inputs : 2]));
   return sheet.wires.map(w => {
     const a = index.get(key(w.from))!, b = index.get(key(w.to))!;
-    return a.pin === 'Y' ? route(a,b) : route(b,a);
+    return a.pin === 'Y' ? route(a,b,counts.get(b.componentId)) : route(b,a,counts.get(a.componentId));
   });
 }
 
@@ -76,15 +85,18 @@ export function hit(sheet: Sheet, p: Point, k: number): Hit {
   const part = sheet.parts.find(t => Math.abs(t.x-p.x) < 46 && Math.abs(t.y-p.y) < 53);
   if (part) return { part };
   const wires = paths(sheet,terminals);
-  const within = (x: number, a: number, b: number) => x >= Math.min(a,b)-6/k && x <= Math.max(a,b)+6/k;
+  // Several wires can be inside the pick radius at low zoom. Prefer the closest one.
+  const gap = (x: number, a: number, b: number) => Math.max(0, Math.min(a,b)-x, x-Math.max(a,b));
+  let closest: Hit = {}, best = (6/k)**2;
   for (let i=wires.length-1; i>=0; i--) {
     const line = wires[i]!;
     for (let j=1; j<line.length; j++) {
       const a = line[j-1]!, b = line[j]!;
-      if (within(p.x,a.x,b.x) && within(p.y,a.y,b.y)) return { wire:i };
+      const d = gap(p.x,a.x,b.x)**2 + gap(p.y,a.y,b.y)**2;
+      if (d < best) { closest = { wire:i }; best = d; }
     }
   }
-  return {};
+  return closest;
 }
 
 const ink = '#16394a', paper = '#f3f8f8', gold = '#a86400';
@@ -138,6 +150,12 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   const label = (s: string,x: number,y: number,size=15,color=ink) => {
     c.font = 'bold ' + size + 'px Arial'; c.fillStyle = color; c.fillText(s,x,y);
   };
+  // Wire ends must remain continuous right up to a selected pin.
+  const selected = typeof pick === 'string' && sheet.parts.find(p => p.id === pick);
+  if (selected) {
+    c.fillStyle = '#d8eeeb'; c.strokeStyle = signals[1]; c.lineWidth = 1.6;
+    c.beginPath(); c.roundRect(selected.x-70,selected.y-58,140,116,12); c.fill(); c.stroke();
+  }
   const wires = paths(sheet, sheet.parts.flatMap(pins));
   wires.forEach((line,i) => {
     const val = r?.values[key(sheet.wires[i]!.from)];
@@ -158,10 +176,6 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   for (const part of sheet.parts) {
     const {x,y,id,kind} = part;
     c.save(); c.translate(x,y);
-    if (pick === id) {
-      c.fillStyle = '#d8eeeb'; c.strokeStyle = signals[1]; c.lineWidth = 1.6;
-      c.beginPath(); c.roundRect(-70,-58,140,116,12); c.fill(); c.stroke();
-    }
     const contacts = pins(part);
     for (const t of contacts) {
       const input = t.pin !== 'Y';
