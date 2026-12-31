@@ -14,7 +14,8 @@
 | T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
 | T-0010 | Official competition scope and release rules | Fajer | merged via PR #11 | `agent/T-0010-competition-scope` |
 | T-0011 | Stable feedback and downstream recovery | Fajer | merged via PR #12 | `agent/T-0011-feedback` |
-| T-0012 | Public core entry point | Fajer | locally verified | `agent/T-0012-core-entry` |
+| T-0012 | Public core entry point | Fajer | merged via PR #13 | `agent/T-0012-core-entry` |
+| T-0013 | Native apps, school PCs and standalone archive | Fajer | in progress | `agent/T-0013-native-plan` |
 
 ## R1 competition sequence
 
