@@ -17,7 +17,7 @@
 | T-0012 | Public core entry point | Fajer | merged via PR #13 | `agent/T-0012-core-entry` |
 | T-0013 | Native apps, school PCs and standalone archive | Fajer | merged via PR #14 | `agent/T-0013-native-plan` |
 | T-0014 | Classroom circuit stress and device checks | Fajer | merged via PR #15, device trials pending | `agent/T-0014-classroom-checks` |
-| T-0015 | Chapter 1 evidence and checklist map | Fajer | in progress | `agent/T-0015-chapter-map` |
+| T-0015 | Chapter 1 evidence and checklist map | Fajer | locally verified | `agent/T-0015-chapter-map` |
 
 ## R1 competition sequence
 
@@ -28,7 +28,7 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 1 | S2, S4 | Covered by T-0011 | Stable loops work in either order. When a NAND loop stops at 1, a following inverter reads 0. |
 | 2 | S2 | Covered by T-0012 | A clean build can import the package and run all four AND rows with no DOM. |
 | 2a | X2, Q2, S2 | Covered by T-0013 and T-0014 | Engine checks are separate from pending real device checks in `docs/MANUAL_QA.md`. |
-| 3 | L1, L2 | Map Chapter 1 and the checklist to the private textbook | Seven exercises with page references and independently calculated answers. Only original writing enters Git. |
+| 3 | L1, L2 | Mapped in T-0015 | Seven exercises with page references and independently calculated answers. Implementation and teacher sign-off pending. |
 | 4 | Q1, E1 | Complete the design plan and teacher review | Arabic controls, readable signals without colour and a left-to-right diagram at classroom resolution. |
 | 5 | Q2 | Prepare the single-file offline build and CI smoke test | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
 | 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
