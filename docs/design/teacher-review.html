@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>دائرة | ورقة مراجعة التصميم للمدرّس</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e4eded;color:#142f39;font:16px/1.64 Tahoma,Arial,sans-serif}
+main{max-width:800px;margin:24px auto;background:white;padding:36px 44px}
+header,footer,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-block-start:5px solid #006b62;padding-block:12px 4px;color:#006b62;font-weight:bold}
+header b{font-size:23px}h1{font-size:27px;line-height:1.45;margin:6px 0}p{margin:4px 0 12px}
+.meta{border-block:1px solid #95afab;padding:9px 0;font-size:14px}
+h2{font-size:18px;margin:16px 0 5px;color:#006b62}
+figure{border:1px solid #9db5b5;margin:8px 0;break-inside:avoid}
+svg{width:100%;display:block}figcaption{font-size:14px;text-align:center;border-top:1px solid #cbdad9;padding:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 5px;border-bottom:1px solid #b6c7c7}
+th{text-align:right;background:#f2f7f7}td+td,th+th{text-align:center;width:16%}td+td{font:18px Arial}
+.line{border-bottom:1px dotted #627875;height:31px}
+footer{font-size:12px;margin-top:19px;padding-top:9px;border-top:2px solid #142f39}
+@media(max-width:600px){main{margin:0;padding:18px}h1{font-size:23px}th,td{font-size:13px}}
+@page{size:A4;margin:14mm}
+@media print{
+body{background:white;font-size:11pt;line-height:1.42}main{max-width:none;margin:0;padding:0}
+header,h2{color:black}header{padding:5px 0}h1{font-size:18pt;margin:3px 0}
+h2{font-size:12pt;margin:9px 0 3px}p{margin:3px 0 7px}
+th,td{padding:5px 4px;font-size:10.5pt}.meta{padding:5px 0}
+footer{margin-top:12px}tr,footer{break-inside:avoid}
+}
+</style>
+<main>
+<header><b>دائرة <bdi>DAIRA</bdi></b><span>مختبر التصميم المنطقي · الفصل الأول</span></header>
+<h1>هل يسهل شرح الدائرة بهذه الطريقة؟</h1>
+<p>هذه ورقة لمراجعة التصميم قبل تجربته مع الطلبة. تُطبع نسخة لكل مدرّس من ثلاثة، دون أسماء أو بيانات شخصية.</p>
+<div class="meta"><span>رمز المراجعة &nbsp; □ أ &nbsp; □ ب &nbsp; □ ج</span><span>التاريخ &nbsp; …… / …… / …………</span></div>
+<h2>تجربة على الورق · بوابة النفي <bdi>NOT</bdi></h2>
+<p>المطلوب تتبّع الإشارة من المفتاح إلى المؤشر، ثم تغطية الجدول وتوقّع حالة المؤشر بعد تغيير المفتاح، ووضع علامة على أي رمز يحتاج إلى شرح.</p>
+<figure>
+<svg viewBox="0 0 660 155" role="img" aria-label="مثال على الورق. من اليسار يدخل الصفر إلى بوابة النفي فيكون الخرج واحدًا.">
+<g fill="none" stroke="#142f39" stroke-width="2.5" stroke-linejoin="round">
+<rect x="36" y="59" width="70" height="36" rx="18"/><circle cx="54" cy="77" r="12" fill="#365d80"/>
+<path d="M106 77H211 M211 45V109L271 77Z"/><circle cx="279" cy="77" r="8"/>
+<path d="M287 77H395" stroke="#00745b" stroke-width="5"/><circle cx="415" cy="77" r="20" fill="#00745b"/>
+<path d="M415 42V51 M390 52L397 59 M440 52L433 59 M441 77H450 M415 103V112"/>
+<path d="M485 0V155 M507 51H638 M572 14V137 M507 93H638" stroke="#95afab" stroke-width="1.5"/>
+</g>
+<g text-anchor="middle" font-size="17" font-family="Tahoma,Arial,sans-serif" fill="#142f39">
+<text x="71" y="32">A</text><text x="236" y="32">NOT</text><text x="415" y="32">Y</text>
+<text x="71" y="132">مفتاح</text><text x="236" y="132">بوابة النفي</text><text x="415" y="132">مؤشر</text>
+<text x="540" y="35">A</text><text x="604" y="35">Y</text>
+<g font-weight="bold"><text x="158" y="65">0</text><text x="340" y="65">1</text>
+<text x="540" y="78">0</text><text x="604" y="78">1</text></g>
+<text x="540" y="123">1</text><text x="604" y="123">0</text>
+</g></svg>
+<figcaption>مثال توضيحي ثابت · يبدأ مسار الإشارة من اليسار، وتُقرأ التعليمات من اليمين.</figcaption>
+</figure>
+<h2>رأي المدرّس</h2>
+<table>
+<thead><tr><th>المقترح</th><th>مناسب</th><th>يحتاج تعديلًا</th><th>غير واضح</th></tr></thead>
+<tbody>
+<tr><td>توضع الأدوات يسار الرسم وجدول الحقيقة يمينه.</td><td>□</td><td>□</td><td>□</td></tr>
+<tr><td>تظهر التسمية العربية مع اختصار البوابة بالإنجليزية.</td><td>□</td><td>□</td><td>□</td></tr>
+<tr><td>يمكن تمييز الإشارات عند الطباعة بالأبيض والأسود.</td><td>□</td><td>□</td><td>□</td></tr>
+<tr><td>يبيّن البند ٢ نتيجة فحص التوصيلات وكل صف من الجدول.</td><td>□</td><td>□</td><td>□</td></tr>
+<tr><td>يسجَّل الوقت في البند ٥ وتبقى المناقشة والدرجة للمدرّس.</td><td>□</td><td>□</td><td>□</td></tr>
+</tbody></table>
+<h2>هل ستُستخدم استمارة الفحص في الدرس إذا طُبعت بعد تعبئة البندين ٢ و٥ تلقائيًا؟</h2>
+<p>□ نعم &nbsp;&nbsp; □ لا &nbsp;&nbsp; □ بشروط &nbsp;&nbsp; · &nbsp;&nbsp; ما أول تغيير مقترح لتسهيل الدرس؟</p>
+<div class="line"></div><div class="line"></div>
+<footer><span>فجر عبدالنبي · <bdi>Fajer Abedalnabie</bdi></span><span>مدرسة الرافدين المهنية · <bdi>Al-Rafidain Vocational School</bdi></span></footer>
+</main>
+</html>
