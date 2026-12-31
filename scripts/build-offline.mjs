@@ -26,14 +26,14 @@ test('reject external resources, network calls and missing code', () => {
   }
 });
 
-async function bundle() {
+async function compile(entry) {
   // Already present in the reviewed lockfile. Do not pick up unrelated project files.
   assert.equal(version, '8.4.2');
   const result = await build({
     configFile: false, publicDir: false, envDir: false, logLevel: 'error',
     build: {
       target: 'es2022', write: false, minify: false, sourcemap: false,
-      lib: { name: 'DairaCheck', entry: 'apps/web/engine-check.ts', formats: ['iife'] },
+      lib: { name: 'DairaCheck', entry, formats: ['iife'] },
     },
   });
   const chunks = [result].flat().flatMap(part => part.output);
@@ -44,6 +44,11 @@ async function bundle() {
   assert.equal(chunk.viteMetadata?.importedAssets.size ?? 0, 0);
   assert.equal(chunk.viteMetadata?.importedCss.size ?? 0, 0);
   assert.doesNotMatch(chunk.code, /<\/script/i);
+  return chunk.code;
+}
+
+async function bundle() {
+  const chunk = { code: await compile('apps/web/engine-check.ts') };
   const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
@@ -77,9 +82,7 @@ td:first-child{font-weight:bold;color:#066059}footer{margin-top:16px;color:#4764
   await writeFile(file, html);
 }
 
-test('the actual embedded worker computes 26 results and responds to rewiring', async t => {
-  await bundle();
-  const code = inspect(await readFile(file, 'utf8'));
+function workerClient(t, code) {
   const bridge = `
     const { parentPort } = require('node:worker_threads');
     globalThis.self = globalThis;
@@ -98,6 +101,12 @@ test('the actual embedded worker computes 26 results and responds to rewiring', 
     });
     worker.postMessage(request);
   });
+  return run;
+}
+
+test('the actual embedded worker computes 26 results and responds to rewiring', async t => {
+  await bundle();
+  const run = workerClient(t, inspect(await readFile(file, 'utf8')));
   const results = await run('gates');
   assert.deepEqual(results.map(r => [r.name, r.bits]), [
     ['NOT', '10'], ['AND', '0001'], ['OR', '0111'], ['XOR', '0110'],
@@ -115,4 +124,31 @@ test('the actual embedded worker computes 26 results and responds to rewiring', 
   assert.deepEqual(await run({ circuit, expected: '10' }), { bits: '10', correct: 2 });
   circuit.wires.pop();
   assert.deepEqual(await run({ circuit, expected: '10' }), { error: 'E_BAD_VALUE' });
+});
+
+test('the interactive editor contains the real worker and responds to live edits', async t => {
+  const code = await compile('apps/web/editor.ts');
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${policy}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAIRA — by Fajer Abedalnabie · دائرة</title>
+<body><script>${code}</script></body></html>`;
+  inspect(html);
+  await mkdir('dist', { recursive: true });
+  await writeFile('dist/DAIRA.html', html);
+  const run = workerClient(t, inspect(await readFile('dist/DAIRA.html', 'utf8')));
+  const sheet = { parts: [{ id: 'A', kind: 'SWITCH', value: 1, x: 0, y: 0 },
+    { id: 'L', kind: 'LED', x: 200, y: 0 }],
+    wires: [{ from: { componentId: 'A', pin: 'Y' }, to: { componentId: 'L', pin: 'A' } }] };
+  const first = await run({ id: 11, sheet });
+  assert.equal(first.id, 11);
+  assert.equal(first.result.values['L.A'], 1);
+  sheet.parts[0].value = 0;
+  assert.equal((await run({ id: 12, sheet })).result.values['L.A'], 0);
+  sheet.wires = [];
+  const last = (await run({ id: 13, sheet })).result;
+  assert.equal(last.values['L.A'], 'Z');
+  assert.equal(last.table, undefined);
 });
