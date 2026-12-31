@@ -21,7 +21,7 @@
 | T-0016 | Editor design and teacher review sheet | Fajer | merged via PR #17, interviews pending | `agent/T-0016-editor-plan` |
 | T-0017 | Compile digital wiring | Fajer | merged via PR #18 | `agent/T-0017-digital-wiring` |
 | T-0018 | Truth tables from connected circuits | Fajer | merged via PR #19 | `agent/T-0018-circuit-tables` |
-| T-0019 | Single-file offline engine check | Fajer | in progress | `agent/T-0019-offline-check` |
+| T-0019 | Single-file offline engine check | Fajer | technical file checked locally | `agent/T-0019-offline-check` |
 
 ## R1 competition sequence
 
@@ -35,7 +35,8 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 3 | L1, L2 | Mapped in T-0015 | Seven exercises with page references and independently calculated answers. Implementation and teacher sign-off pending. |
 | 4 | Q1, E1 | Design plan T-0016, teacher feedback pending | See §18.5. Keep non-interface work moving while waiting for three reviews. |
 | 4a | E3, S2, S4, T1 | Engine covered in T-0017 and T-0018 | Rearranging the connections changes actual outputs. Disconnecting a pin produces a diagnostic. |
-| 5 | Q2 | Prepare the single-file offline build and CI smoke test | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
+| 5 | Q2 | T-0019 covers the engine file. Full application and device checks pending | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
+| 5a | Q2, S2, T1 | Record the Day 3 evidence, tool sources and outstanding classroom checks | Rebuild locally, check the post-merge runs and verify the technical report is separate from the editor. |
 | 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
 | 7 | E3, S1 | Compile student wiring into kernel nets | Wire two switches to AND and an indicator. Removing a wire changes the live result. |
 | 8 | P4, S4 | Complete seven gates and diagnostics | Verify controlling inputs and report floating pins, conflicting outputs and loops. |
