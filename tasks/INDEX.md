@@ -28,7 +28,8 @@
 | T-0023 | Canvas and wire geometry | Fajer | merged via PR #24 | `agent/T-0023-schematic` |
 | T-0024 | Bilingual editor controls and live instrument | Fajer | merged via PR #25 | `agent/T-0024-editor-panels` |
 | T-0025 | Interactive offline circuit editor | Fajer | merged via PR #26 | `agent/T-0025-interactive-editor` |
-| T-0026 | Readable pin connections and editing feedback | Fajer | locally verified | `agent/T-0026-selection-polish` |
+| T-0026 | Readable pin connections and editing feedback | Fajer | merged via PR #27 | `agent/T-0026-selection-polish` |
+| T-0027 | Day 4 editor checks and release notes | Fajer | locally verified | `agent/T-0027-editor-evidence` |
 
 ## R1 competition sequence
 
@@ -40,15 +41,15 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 2 | S2 | Covered by T-0012 | A clean build can import the package and run all four AND rows with no DOM. |
 | 2a | X2, Q2, S2 | Covered by T-0013 and T-0014 | Engine checks are separate from pending real device checks in `docs/MANUAL_QA.md`. |
 | 3 | L1, L2 | Mapped in T-0015 | Seven exercises with page references and independently calculated answers. Implementation and teacher sign-off pending. |
-| 4 | Q1, E1 | Design plan T-0016 and D-23 | Implement immediately. Gather three real reviews before classroom release. |
+| 4 | Q1, E1 | Design T-0016 and working preview T-0025 | Three teacher reviews remain mandatory before classroom release under D-23. |
 | 4a | E3, S2, S4, T1 | Engine covered in T-0017 and T-0018 | Rearranging the connections changes actual outputs. Disconnecting a pin produces a diagnostic. |
-| 5 | Q2 | T-0019 covers the engine file. Full application and device checks pending | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
+| 5 | Q2 | T-0019 engineering report and T-0025 editor | Tested from disk in Brave and Chrome. Helium, Edge, USB, shared folders, traffic capture and school hardware remain. |
 | 5a | Q2, S2, T1 | T-0020 records the evidence in docs/FEATURES.md | Rebuild locally, check the post-merge runs and verify the technical report is separate from the editor. |
 | 5b | E1, Q1 | T-0021 updates review timing | See D-23 and Master §§11 and 18.5. |
-| 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
-| 7 | E3, S1 | Compile student wiring into kernel nets | Wire two switches to AND and an indicator. Removing a wire changes the live result. |
-| 8 | P4, S4 | Complete seven gates and diagnostics | Verify controlling inputs and report floating pins, conflicting outputs and loops. |
-| 9 | T1 | Generate a truth table from the edited circuit | Independently verify each row. Preserve the student's switch positions. |
+| 6 | E1, E2 | T-0022 to T-0026 cover placement, selection and movement | Drag a connected gate. Wires follow. Rotation and flip remain. |
+| 7 | E3, S1 | T-0022 to T-0026 connect the editor to the kernel | Removing the wire to an indicator changes its reading to Z. Manual bend editing remains. |
+| 8 | P4, S4 | T-0022 to T-0026 cover the digital palette and initial diagnostics | Select any of seven gates. Floating inputs are identified, invalid joins refused. Additional symbols and fault navigation remain. |
+| 9 | T1 | T-0018 and T-0022 to T-0025 cover live tables | Changing a circuit changes its measured rows while preserving switches. Input selection and answer comparison controls remain. |
 | 10 | L1–L3 | Deliver the first checked exercise and A4 checklist in separate cards | A wrong circuit fails. A corrected circuit passes. Editing it invalidates the pass. Print student name and rows 2 and 5. |
 
 Continue with 1-2 through 1-7, save and recovery, competition evidence and native platform work in Master §11. Use separate cards for the shared core parity tests, Windows C++ app, Linux C++ app, Debian and Arch packaging, Kotlin Android app and release verification.
