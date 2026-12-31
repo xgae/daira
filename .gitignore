@@ -9,6 +9,12 @@ coverage/
 /reference/
 reference/
 *.pdf
+textbook.txt
+
+# Standalone prototypes, private classroom captures and competition drafts
+/demo v*/
+/ss project/
+/*مسابقة*.md
 
 # Secrets and local environment
 .env
@@ -16,6 +22,9 @@ reference/
 !.env.example
 *.pem
 *.key
+*.jks
+*.keystore
+*.pfx
 
 # Local noise
 *.log

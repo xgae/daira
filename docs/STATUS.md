@@ -1,8 +1,8 @@
 # DAIRA status
 
-**Release:** R0 — private walking skeleton  
-**State:** PRs #1–#8 merged; T-0008 kernel run-state fixes done locally (130/130 tests), PR pending.  
-**Last updated:** 2026-12-27
+**Release:** R0 complete. Preparing the official competition build.
+**State:** PRs #1–#9 merged. Standalone prototypes remain local.
+**Last updated:** 2026-12-31
 
 ## Baseline
 - Windows, Node v22.24.0, npm 10.9.9, git 2.56.1; `engines.node` `>=22`; `.npmrc` `engine-strict=true`.
@@ -18,19 +18,20 @@
   - new `kernel-run-state.test.ts` (5 tests); `npm run check`: typecheck + **130/130 pass** (7 files).
   - mutations: lifetime budget failed 1 test; keep stale warning failed 2; skip loop re-eval failed 1; all restored green.
   - CI actions pinned to checkout v7.0.1 (`3d3c42e5…`) and setup-node v7.2.0 (`8fccf151…`); `AGENTS.md` adds `Simple words for Fajer` report header.
+- [x] T-0008 merged via #9 (`80afcae`). Local `npm run check` passed 125/125 before sync and 130/130 after sync. [CI](https://github.com/xgae/daira/actions/runs/52316235922) passed 130/130.
 
 ## In progress
-- T-0008 PR awaiting human review/merge (agent will not self-merge).
+- T-0009 now excludes standalone demos, private drafts and classroom material. CI checks the index before installing dependencies.
 
 ## Next
-1. Human reviews and merges the T-0008 PR once its CI check is green.
-2. Next R0/R1 card after merge.
+1. Record the approved competition scope and platform roadmap.
+2. Cover feedback order and output recovery with failing tests before correcting the kernel.
 
 ## Known issues / not verified
 - `packages/core/package.json` `main` points to missing `dist/index.js` (out of card scope; do not add in R0).
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- T-0008 GitHub Actions run is green on PR #9 (checkout v7.0.1 + setup-node v7.2.0); local checks are green.
+- The official app has no browser build or platform releases yet. Demo builds and tests are separate.
 
 ## Needs the human
-- Review and merge the T-0008 PR; no action needed on PR #1–#8.
+- Competition submission date is still unknown. This does not block engineering.
