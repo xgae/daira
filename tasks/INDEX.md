@@ -12,4 +12,23 @@
 | T-0007 | Demo exits non-zero on MISMATCH | Fajer | merged via PR #8 | `agent/T-0007-demo-exit` |
 | T-0008 | Kernel run-state fixes | Fajer | merged via PR #9 | `agent/T-0008-kernel-run-state` |
 | T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
-| T-0010 | Official competition scope and release rules | Fajer | in progress | `agent/T-0010-competition-scope` |
+| T-0010 | Official competition scope and release rules | Fajer | locally verified | `agent/T-0010-competition-scope` |
+
+## R1 competition sequence
+
+The first open item is the next card to write and claim. Split any item exceeding the file or line budget before implementation. Record each test result on its card.
+
+| Order | Requirement | Work | Acceptance example |
+| --- | --- | --- | --- |
+| 1 | S2, S4 | Reproduce and correct feedback failures | Stable loops work in either order. When a NAND loop stops at 1, a following inverter reads 0. |
+| 2 | S2 | Provide a public core entry point | A clean build can import the package and run all four AND rows with no DOM. |
+| 3 | L1, L2 | Map Chapter 1 and the checklist to the private textbook | Seven exercises with page references and independently calculated answers. Only original writing enters Git. |
+| 4 | Q1, E1 | Complete the design plan and teacher review | Arabic controls, readable signals without colour and a left-to-right diagram at classroom resolution. |
+| 5 | Q2 | Prepare the single-file offline build and CI smoke test | Open from disk in Edge with zero external requests. Reject missing assets. |
+| 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
+| 7 | E3, S1 | Compile student wiring into kernel nets | Wire two switches to AND and an indicator. Removing a wire changes the live result. |
+| 8 | P4, S4 | Complete seven gates and diagnostics | Verify controlling inputs and report floating pins, conflicting outputs and loops. |
+| 9 | T1 | Generate a truth table from the edited circuit | Independently verify each row. Preserve the student's switch positions. |
+| 10 | L1–L3 | Deliver the first checked exercise and A4 checklist in separate cards | A wrong circuit fails. A corrected circuit passes. Editing it invalidates the pass. Print student name and rows 2 and 5. |
+
+Continue with 1-2 through 1-7, save and recovery, competition evidence and the platform checks in Master §11.

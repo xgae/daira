@@ -18,3 +18,27 @@ One-line index of decisions. The controlling specification is `docs/MASTER_PROMP
 - D-14: The AND demo is side-effect-free on import: `runAndDemo(kernel?)` builds the netlist and drives all four rows through the real kernel, `printAndCheck(result, log?)` logs every line then throws `DairaError('E_DEMO_MISMATCH')` when `ok` is false, and `demo-main.ts` calls `main()` so `npm run demo` exits non-zero on mismatch. No `process` reference in source (T-0007).
 - D-15: Human approval (2026-12-27): "If #8's CI check is green, merge #8 with a merge commit (not squash, not rebase). If any of #1 to #7 stays open, close it with a comment saying it is included in #8. If #8 is already merged, skip this." PR #8 was green and merged as merge commit `56f5cc9`; PRs #1–#7 were already merged, so no close comments were needed. Git `user.name` in this repo is `Fajer Abedalnabie`, keeping `xgae@users.noreply.github.com`.
 - D-16: Kernel run-state fixes (T-0008): `eventBudget` applies per `run()`/`runUntil()` call; unfreezing a loop removes its `W_OSCILLATION` diagnostic, restores pre-freeze net values, and schedules every net in that loop for re-evaluation (X is a fixed point, so re-evaluation must start from the saved state to detect ongoing oscillation). Actions bumped to checkout v7.0.1 (`3d3c42e5…`) and setup-node v7.2.0 (`8fccf151…`), SHAs verified via GitHub release/ref API and git ls-remote.
+
+### D-17 — Official competition build (2026-12-31)
+
+Fajer confirmed “its seprated and standalone from the actual real project” and “OK to begin Step 2”.
+R0 ended at PR #9. The competition milestone is the first part of R1. D-02 remains the record of R0.
+The standalone prototypes stay local. Use the official TypeScript kernel for every result, including grading and printing.
+Ship one offline Arabic HTML file first. Additional targets are portable and installed Windows EXE, Debian .deb, Arch Linux packages and signed Android APK.
+Use the same engine across targets. Measure smaller packaging options before choosing a desktop runtime or adding dependencies.
+
+### D-18 — Reviewed merges (2026-12-31)
+
+Fajer requested “CI green” and “merge yourself when you 100% sure about your work”.
+This supersedes D-08's human-only merge rule for the lead agent during an active session.
+Only merge the exact reviewed commit through a protected PR after independent review, local acceptance checks and required CI pass. Recheck after changes.
+The agent must stop on unresolved issues. Review never grants permission to bypass protections or publish a chapter tag.
+Each PR gets a screenshot, test instructions and a short explanation for Fajer. Unattended runners cannot merge.
+
+### D-19 — Legacy workflow research (2026-12-31)
+
+Fajer requested “some inspiration and critical ideas” for a complete classroom replacement.
+Study observable workflows, error handling and compatible user-owned files under Master §§3 and 21.
+Write behaviour specifications separately. Implement original code, wording, art and fixtures from those specifications.
+Keep licensed software, private files and screenshots out of distributed material. Preserve licensing and protection boundaries.
+Assess instruments in later releases against actual classroom tasks. The competition remains focused on digital logic.
