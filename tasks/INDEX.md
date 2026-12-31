@@ -11,4 +11,5 @@
 | T-0006 | Complete gate truth-table known-answer tests | Fajer | merged via PR #8 | `agent/T-0006-gate-tables` |
 | T-0007 | Demo exits non-zero on MISMATCH | Fajer | merged via PR #8 | `agent/T-0007-demo-exit` |
 | T-0008 | Kernel run-state fixes | Fajer | merged via PR #9 | `agent/T-0008-kernel-run-state` |
-| T-0009 | Separate demos and guard private files | Fajer | locally verified | `agent/T-0009-project-boundary` |
+| T-0009 | Separate demos and guard private files | Fajer | merged via PR #10 | `agent/T-0009-project-boundary` |
+| T-0010 | Official competition scope and release rules | Fajer | in progress | `agent/T-0010-competition-scope` |
