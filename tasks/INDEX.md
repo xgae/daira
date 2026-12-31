@@ -27,7 +27,8 @@
 | T-0022 | Circuit editor operations and readings | Fajer | merged via PR #23 | `agent/T-0022-editor-model` |
 | T-0023 | Canvas and wire geometry | Fajer | merged via PR #24 | `agent/T-0023-schematic` |
 | T-0024 | Bilingual editor controls and live instrument | Fajer | merged via PR #25 | `agent/T-0024-editor-panels` |
-| T-0025 | Interactive offline circuit editor | Fajer | locally verified | `agent/T-0025-interactive-editor` |
+| T-0025 | Interactive offline circuit editor | Fajer | merged via PR #26 | `agent/T-0025-interactive-editor` |
+| T-0026 | Readable pin connections and editing feedback | Fajer | in progress | `agent/T-0026-selection-polish` |
 
 ## R1 competition sequence
 
