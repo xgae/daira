@@ -107,7 +107,7 @@ export class Board {
     const { parts, wires } = this.sheet;
     const valid = new Set(parts.flatMap(pins).map(key));
     if (!valid.has(key(from)) || !valid.has(key(to))) throw new DairaError('E_UNKNOWN_NET', 'join');
-    if (wires.some(w => key(w.to) === key(to))) return 'occupied';
+    if (wires.some(w => key(w.to) === key(to) || key(w.from) === key(to))) return 'occupied';
     const ref = ({ componentId, pin }: PinRef) => ({ componentId, pin });
     this.commit({ parts, wires: [...wires, { from: ref(from), to: ref(to) }] });
     return undefined;
@@ -122,7 +122,8 @@ export function measure(sheet: Sheet) {
   let table: ReturnType<typeof digitalTable> | undefined;
   let reason: 'incomplete' | 'limit' | 'feedback' | undefined;
   if (!sheet.parts.some(p => p.kind === 'LED') || !sheet.parts.some(p => p.kind === 'SWITCH') ||
-      result.issues.some(i => i.code === 'W_FLOATING_INPUT')) reason = 'incomplete';
+      result.issues.some(i => i.code === 'W_FLOATING_INPUT' || i.code === 'E_SHORTED_OUTPUTS' ||
+        i.code === 'W_TIED_OUTPUTS')) reason = 'incomplete';
   else {
     try { table = digitalTable(sheet); }
     catch (e) {

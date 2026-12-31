@@ -68,6 +68,18 @@ test('invalid wiring neither changes state nor creates an undo entry', () => {
   assert.equal(b.sheet, initial);
 });
 
+test('reversed stored wires still occupy their input and shorts are not feedback', () => {
+  const sheet = example();
+  const { from, to } = sheet.wires[0];
+  sheet.wires[0] = { from: to, to: from };
+  const source = sheet.wires[1].from;
+  assert.equal(new Board(sheet).join(source, to), 'occupied');
+  sheet.wires.push({ from: source, to });
+  const r = measure(sheet);
+  assert.equal(r.reason, 'incomplete');
+  assert.ok(r.issues.some(i => i.code === 'E_SHORTED_OUTPUTS'));
+});
+
 test('an oscillating feedback loop has no stale truth table', () => {
   const b = new Board();
   b.add('NOT', { x: 0, y: 0 });
