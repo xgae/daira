@@ -8,3 +8,4 @@ export {
 } from './kernel.js';
 export { resolveDrivers, type GateKind, type Val } from './values.js';
 export { DairaError, type DairaErrorCode } from './errors.js';
+export * from './digital-circuit.js';
