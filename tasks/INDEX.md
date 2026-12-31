@@ -16,7 +16,8 @@
 | T-0011 | Stable feedback and downstream recovery | Fajer | merged via PR #12 | `agent/T-0011-feedback` |
 | T-0012 | Public core entry point | Fajer | merged via PR #13 | `agent/T-0012-core-entry` |
 | T-0013 | Native apps, school PCs and standalone archive | Fajer | merged via PR #14 | `agent/T-0013-native-plan` |
-| T-0014 | Classroom circuit stress and device checks | Fajer | locally verified, school devices pending | `agent/T-0014-classroom-checks` |
+| T-0014 | Classroom circuit stress and device checks | Fajer | merged via PR #15, device trials pending | `agent/T-0014-classroom-checks` |
+| T-0015 | Chapter 1 evidence and checklist map | Fajer | in progress | `agent/T-0015-chapter-map` |
 
 ## R1 competition sequence
 
