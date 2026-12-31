@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** R1 in development. PRs #1–#14 merged. The historical archive is separate from all official builds.
+**State:** R1 in development. Simulator and offline engineering report through PR #20. See [feature status and test steps](FEATURES.md).
 **Last updated:** 2026-12-31
 
 ## Baseline
@@ -28,18 +28,27 @@
 - [x] T-0013 (#14) set the native targets, classroom devices and browser matrix in D-20 to D-22. [Merged CI](https://github.com/xgae/daira/actions/runs/52960360713) passed.
 - [x] [Standalone archive](https://github.com/xgae/daira/releases/tag/archive-standalone-demos) contains unchanged 0.7.0 beta and 1.1.1 ZIPs, the 1.1 redirect and checksums. All four GitHub asset hashes matched. Prerelease, excluded from Latest.
 
+- [x] T-0014 (#15) tested 64 independent loops and a 200-gate switch. [Development measurements](MANUAL_QA.md). Day 3 started at `b0f589a` with 150 tests passing.
+- [x] T-0015 (#16) mapped all seven [Chapter 1 exercises](curriculum-map.md), 26 gate rows and checklist roles. [CI](https://github.com/xgae/daira/actions/runs/52962452634).
+- [x] T-0016 (#17) added the [design plan](design/DESIGN_PLAN.md) and [Arabic review sheet](design/teacher-review.html). Printed to one A4 page locally. [CI](https://github.com/xgae/daira/actions/runs/52964322526).
+- [x] T-0017 (#18) compiled pin connections into kernel nets and resolved shared outputs. Independent review caught the agreeing-driver case. [CI](https://github.com/xgae/daira/actions/runs/52965136518).
+- [x] T-0018 (#19) generated truth rows for up to eight selected switches and multiple indicators. The student's switch positions are preserved. [CI](https://github.com/xgae/daira/actions/runs/52965593803).
+- [x] T-0019 (#20) packaged the engineering report. Last verified code `b5d2eaa`. Local and [merged CI](https://github.com/xgae/daira/actions/runs/52966352911) passed 180 Vitest, 2 Node package and 2 offline tests.
+
 ## In progress
-- T-0014 verifies 64 independent loops and a 200-gate switch. Both targeted tests passed. See [device checks and measured Node results](MANUAL_QA.md).
+- The Arabic single-file engineering report runs actual circuits. [Browser evidence and limitations](FEATURES.md). The student editor remains at design stage.
 
 ## Next
-1. Map Chapter 1 exercises and the checklist to the private textbook. Only independently written data may enter Git.
-2. Plan the Arabic editor and test the official offline artifact on the §18.1 device matrix.
+1. Collect three teacher reviews under §18.5, then implement the grid, switches, gates, wiring, LED indicators and table controls using the tested engine.
+2. While awaiting reviews, prepare original exercise 1-1 data and independent checks. Leave human and teacher verification pending.
 
 ## Known issues / not verified
 - Extract cycle detection from the growing kernel in a separate card. The 64-loop stress case is longer than a frame on the development laptop. Keep it off the UI thread.
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- The official app has no HTML or native release yet. Brave, Helium, Edge, Chrome, native parity and school device performance remain unverified.
+- No student release yet. Edge, Helium, USB, network capture, native parity and school performance remain unverified. Brave and Chrome were tested on the engineering file only.
+- One local check during T-0016 exceeded five seconds on the 600,000-toggle test. It passed in isolation and on subsequent full checks without timeout or test changes. Monitor on slower machines.
 
 ## Needs the human
+- Three real teachers' feedback on the proposed editor layout. The teacher worksheet is separate from the student checklist.
 - Competition submission date is still unknown. This does not block engineering.
