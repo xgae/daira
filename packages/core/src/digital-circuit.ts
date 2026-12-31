@@ -81,7 +81,13 @@ function connect({ parts, wires }: DigitalCircuit) {
 }
 
 export function evaluateDigital(circuit: DigitalCircuit) {
+  const { issues, read } = compileDigital(circuit, false);
+  return { issues, read };
+}
+
+function compileDigital(circuit: DigitalCircuit, table: boolean) {
   const { nets, byId, root } = connect(circuit);
+  if (table) requireCombinational(nets, byId);
   const kernel = new DigitalKernel();
   const issues: ReturnType<typeof issue>[] = [];
   const sources = new Map<PinRef, string>();
@@ -125,5 +131,79 @@ export function evaluateDigital(circuit: DigitalCircuit) {
   for (const diagnostic of kernel.diagnostics) {
     issues.push(issue('W_OSCILLATION', [...new Set(diagnostic.nets!.flatMap(net => targets.get(net)!))]));
   }
-  return { issues, read: (pin: PinRef): Val => kernel.settledValue(signal(pin)) };
+  const read = (pin: PinRef): Val => kernel.settledValue(signal(pin));
+  function drive(inputs: string[], bits: string, time: number) {
+    inputs.forEach((id, i) => kernel.setInput(driver(byId.get(id)![0]!), bits[i] === '1' ? 1 : 0, time));
+    kernel.run();
+  }
+  return { issues, read, drive };
+}
+
+function invalid(message: string): never {
+  throw new DairaError('E_BAD_VALUE', message);
+}
+
+/** Remove sources in dependency order. Any remaining path contains feedback,
+ * even if a controlling input happens to hold its output at a stable value. */
+function requireCombinational(nets: Map<PinRef, PinRef[]>, parts: Map<string, PinRef[]>) {
+  const consumers = new Map<string, string[]>();
+  const pending = new Map<string, number>();
+  for (const id of parts.keys()) pending.set(id, 0);
+  for (const group of nets.values()) {
+    const sources = group.filter(pin => pin.pin === 'Y');
+    if (sources.length !== 1) invalid('truth tables require one source per net');
+    const ids = group.filter(pin => pin.pin !== 'Y').map(pin => pin.componentId);
+    consumers.set(sources[0]!.componentId, ids);
+    for (const id of ids) pending.set(id, pending.get(id)! + 1);
+  }
+  const ready = [...pending.keys()].filter(id => pending.get(id) === 0);
+  for (const id of ready) {
+    for (const next of consumers.get(id) ?? []) {
+      const count = pending.get(next)! - 1;
+      pending.set(next, count);
+      if (count === 0) ready.push(next);
+    }
+  }
+  if (ready.length !== parts.size) invalid('feedback is not combinational');
+}
+
+export interface TableOptions {
+  inputs?: readonly string[];
+  outputs?: readonly string[];
+  /** Output bit strings in ascending binary input order, one per row. */
+  expected?: readonly string[];
+}
+
+function columns(parts: readonly DigitalPart[], kind: 'SWITCH' | 'LED', selection?: readonly string[]) {
+  const ids = new Set(parts.filter(p => p.kind === kind).map(p => p.id));
+  const chosen = selection === undefined ? [...ids] : selection;
+  if (!Array.isArray(chosen) || !chosen.length || new Set(chosen).size !== chosen.length ||
+      !Array.from(chosen).every(id => ids.has(id))) invalid('invalid ' + kind + ' selection');
+  return [...chosen] as string[];
+}
+
+/** Sweep a private kernel. The leftmost switch is the most significant bit. */
+export function digitalTable(circuit: DigitalCircuit, options: TableOptions = {}) {
+  const inputs = columns(circuit.parts, 'SWITCH', options.inputs);
+  const outputs = columns(circuit.parts, 'LED', options.outputs);
+  if (inputs.length > 8) throw new DairaError('E_SIM_LIMIT', 'choose at most eight switches');
+  const count = 2 ** inputs.length;
+  const expected = options.expected;
+  if (expected !== undefined && (!Array.isArray(expected) || expected.length !== count ||
+      !Array.from(expected).every(s => typeof s === 'string' && s.length === outputs.length && /^[01]+$/.test(s)))) {
+    invalid('expected one binary output string per input row');
+  }
+  const sim = compileDigital(circuit, true);
+  const activeRow = parseInt(inputs.map(componentId => sim.read({ componentId, pin: 'Y' })).join(''), 2);
+  const mismatches: { inputs: string; outputs: string; expected: string }[] = [];
+  const rows = Array.from({ length: count }, (_, index) => {
+    const bits = index.toString(2).padStart(inputs.length, '0');
+    sim.drive(inputs, bits, index + 1);
+    const result = outputs.map(componentId => sim.read({ componentId, pin: 'A' })).join('');
+    if (!/^[01]+$/.test(result)) invalid('indeterminate output');
+    const row = { inputs: bits, outputs: result };
+    if (expected && expected[index] !== result) mismatches.push({ ...row, expected: expected[index]! });
+    return row;
+  });
+  return { inputs, outputs, activeRow, rows, mismatches: expected ? mismatches : undefined };
 }
