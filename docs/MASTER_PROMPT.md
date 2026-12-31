@@ -125,7 +125,7 @@ daira/
   tools/                 # pack, apply, fixture generators, symbol sheet, licence check, doctor, fidelity
 ```
 
-**D-17 Data first.** Labs, question sets, IC definitions, the glossary, and the checklist form live in `data/` as plain JSON, separate from the engine (Section 14).
+**Data first.** Labs, question sets, IC definitions, the glossary, and the checklist form live in `data/` as plain JSON, separate from the engine (Section 14).
 
 ## 6. Architecture contracts and engine requirements
 
