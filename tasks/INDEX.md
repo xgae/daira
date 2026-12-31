@@ -23,7 +23,7 @@
 | T-0018 | Truth tables from connected circuits | Fajer | merged via PR #19 | `agent/T-0018-circuit-tables` |
 | T-0019 | Single-file offline engine check | Fajer | merged via PR #20 | `agent/T-0019-offline-check` |
 | T-0020 | Day 3 evidence and remaining work | Fajer | merged via PR #21 | `agent/T-0020-day-three` |
-| T-0021 | Move teacher feedback to the release gate | Fajer | in progress | `agent/T-0021-teacher-review` |
+| T-0021 | Move teacher feedback to the release gate | Fajer | D-23 recorded | `agent/T-0021-teacher-review` |
 
 ## R1 competition sequence
 
@@ -35,11 +35,11 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 2 | S2 | Covered by T-0012 | A clean build can import the package and run all four AND rows with no DOM. |
 | 2a | X2, Q2, S2 | Covered by T-0013 and T-0014 | Engine checks are separate from pending real device checks in `docs/MANUAL_QA.md`. |
 | 3 | L1, L2 | Mapped in T-0015 | Seven exercises with page references and independently calculated answers. Implementation and teacher sign-off pending. |
-| 4 | Q1, E1 | Design plan T-0016, teacher feedback pending | See §18.5. Keep non-interface work moving while waiting for three reviews. |
+| 4 | Q1, E1 | Design plan T-0016 and D-23 | Implement immediately. Gather three real reviews before classroom release. |
 | 4a | E3, S2, S4, T1 | Engine covered in T-0017 and T-0018 | Rearranging the connections changes actual outputs. Disconnecting a pin produces a diagnostic. |
 | 5 | Q2 | T-0019 covers the engine file. Full application and device checks pending | Open from disk in Brave, Helium, Edge and Chrome with zero external requests. Reject missing assets. |
 | 5a | Q2, S2, T1 | T-0020 records the evidence in docs/FEATURES.md | Rebuild locally, check the post-merge runs and verify the technical report is separate from the editor. |
-| 5b | L1 | While awaiting §18.5 reviews, prepare the original exercise 1-1 data and automated checks | Verify an inversion, reject a bypass and keep teacher review pending. |
+| 5b | E1, Q1 | T-0021 updates review timing | See D-23 and Master §§11 and 18.5. |
 | 6 | E1, E2 | Add a grid and selectable switches, AND and LED | Place and move individual parts without changing their connections. |
 | 7 | E3, S1 | Compile student wiring into kernel nets | Wire two switches to AND and an indicator. Removing a wire changes the live result. |
 | 8 | P4, S4 | Complete seven gates and diagnostics | Verify controlling inputs and report floating pins, conflicting outputs and loops. |

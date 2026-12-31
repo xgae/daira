@@ -39,8 +39,8 @@
 - The Arabic single-file engineering report runs actual circuits. [Browser evidence and limitations](FEATURES.md). The student editor remains at design stage.
 
 ## Next
-1. Collect three teacher reviews under §18.5, then implement the grid, switches, gates, wiring, LED indicators and table controls using the tested engine.
-2. While awaiting reviews, prepare original exercise 1-1 data and independent checks. Leave human and teacher verification pending.
+1. Implement the interactive editor now under D-23 and D-24. Day 4 baseline at `f731d5d` passed 184 checks.
+2. Prepare original exercise 1-1 data and independent checks after the editor. Keep the three teacher reviews mandatory before classroom release.
 
 ## Known issues / not verified
 - Extract cycle detection from the growing kernel in a separate card. The 64-loop stress case is longer than a frame on the development laptop. Keep it off the UI thread.
@@ -50,5 +50,5 @@
 - One local check during T-0016 exceeded five seconds on the 600,000-toggle test. It passed in isolation and on subsequent full checks without timeout or test changes. Monitor on slower machines.
 
 ## Needs the human
-- Three real teachers' feedback on the proposed editor layout. The teacher worksheet is separate from the student checklist.
+- Before classroom release, three real teachers should review the working editor. The [teacher worksheet](design/teacher-review.html) can guide the interviews. All three are pending.
 - Competition submission date is still unknown. This does not block engineering.

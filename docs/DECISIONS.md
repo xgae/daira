@@ -64,3 +64,17 @@ Fajer authorized “upload those demo/beta versions to the repo but seprated”.
 Publish the original verified 0.7.0 beta and 1.1.1 ZIPs with checksums as historical GitHub prerelease assets, separate from the official source and release sequence.
 The original 1.1 folder only redirects to its sibling 1.1.1 folder. Preserve that link and explain it. No distinct 1.1 simulator was found.
 Keep this archive off Latest. No chapter tag, product endorsement or claim of current test coverage. Never commit the prototype tree, private materials, QA captures, saved work or extracted textbook.
+
+### D-23 — Classroom review timing (2026-12-31)
+
+Fajer instructed “Build the interactive editor now and move the 3 teachers review to before classroom release.”
+Teachers are currently unavailable. Use the reviewed design plan for the development build and let Fajer try it now.
+Before classroom release, collect three independent reviews from real teachers, record anonymised observations and resolve any blocking feedback.
+Preserve the separate timed first-use test and full chapter walkthrough. All teacher evidence remains pending until actually collected.
+
+### D-24 — First editor controls (2026-12-31)
+
+Fajer requested “no heavy new libraries” and delegated current layout decisions.
+For the first competition editor, use native HTML controls with strict TypeScript instead of adding React for this small panel set.
+Keep the Canvas 2D schematic, worker isolation and offline file from §5. No new runtime dependency or external assets.
+Reassess React when the larger instrument and dialog set needs it. This limited exception to §5 D-02 does not change native targets.

@@ -367,7 +367,7 @@ v1.0 is five small releases, one per textbook chapter, each usable in a real lab
 6. The human and one teacher walked through every exercise of the chapter on a shared school laptop, ticked the matrix, and the defects they found are fixed.
 7. Tag `rN`, push, and update `docs/STATUS.md`.
 
-R1 has one more condition: a teacher who has never seen the app runs exercise 1-1 within ten minutes using only the Arabic quick-start (18.5).
+Before R1 classroom release, collect the three teacher reviews in §18.5 and resolve blocking findings. A teacher who has never seen the app must also run exercise 1-1 within ten minutes using only the Arabic quick-start. The chapter walkthrough above still applies.
 
 ### R0: the walking skeleton (completed)
 
@@ -560,7 +560,9 @@ Section 18 describes the room and the design assumptions behind the product. A f
 
 One switch (F11 or a toolbar button): high-contrast theme with thicker lines, UI scale 125–200%, side panels hidden, large truth-table and timing-diagram views, a spotlight and zoom lens, an on-canvas pen for the teacher, a laser dot, and a ‘show keystrokes’ badge. It works at 1280×720, 1366×768, and 1920×1080. A second-screen mode puts the clean view on the projector and keeps the controls on the laptop. Check colours for washed-out projectors: no light grey on white, and states never depend on red versus green alone.
 
-### 18.5 Design assumptions about teachers (validate with three real teachers before the R1 interface work)
+### 18.5 Design assumptions about teachers (validate with three real teachers before classroom release)
+
+Under D-23 the editor can be built and tested now. Use the current design plan for development and record changes after real classroom feedback. Keep the three reviews open until actual teacher observations are available. Development builds do not constitute a classroom release.
 
 The teacher stays in charge, and the product makes the teacher look good in front of the class on day one.
 
