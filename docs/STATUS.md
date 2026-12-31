@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** R1 in development. Simulator and offline engineering report through PR #20. See [feature status and test steps](FEATURES.md).
+**State:** R1 interactive preview through PR #27. Open `dist/DAIRA.html` from disk. [Try it and check the results](FEATURES.md).
 **Last updated:** 2026-12-31
 
 ## Baseline
@@ -35,18 +35,22 @@
 - [x] T-0018 (#19) generated truth rows for up to eight selected switches and multiple indicators. The student's switch positions are preserved. [CI](https://github.com/xgae/daira/actions/runs/52965593803).
 - [x] T-0019 (#20) packaged the engineering report. Last verified code `b5d2eaa`. Local and [merged CI](https://github.com/xgae/daira/actions/runs/52966352911) passed 180 Vitest, 2 Node package and 2 offline tests.
 
+- [x] T-0020 to T-0021 (#21–22) recorded Day 3 and moved three teacher reviews to the classroom release gate under D-23. Day 4 began with 184 tests passing at `f731d5d`.
+- [x] T-0022 to T-0025 (#23–26) added an Arabic and English editor, circuit history, wiring, seven gate types, digital indicators and automatic tables using the real worker. [CI](https://github.com/xgae/daira/actions/runs/52992727563).
+- [x] T-0026 (#27) fixed selected wire ends, overlapping gate input lanes and cropped return wires. `npm run check` passed 205 tests locally. [Merged CI at 0285515](https://github.com/xgae/daira/actions/runs/52993551083) passed. [Browser results](FEATURES.md#editor-test-evidence).
+
 ## In progress
-- The Arabic single-file engineering report runs actual circuits. [Browser evidence and limitations](FEATURES.md). The student editor remains at design stage.
+- Preview only. Closing or refreshing loses edits. Table generation requires a complete combinational circuit with one to eight switches and at least one indicator.
 
 ## Next
-1. Implement the interactive editor now under D-23 and D-24. Day 4 baseline at `f731d5d` passed 184 checks.
-2. Prepare original exercise 1-1 data and independent checks after the editor. Keep the three teacher reviews mandatory before classroom release.
+1. Write original exercise 1-1 instructions and independent acceptance tests. Check incorrect wiring, correct work and loss of a pass after editing.
+2. Follow with the A4 checklist, then exercises 1-2 to 1-7. Keep teacher scoring separate from automatic rows 2 and 5.
 
 ## Known issues / not verified
 - Extract cycle detection from the growing kernel in a separate card. The 64-loop stress case is longer than a frame on the development laptop. Keep it off the UI thread.
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- No student release yet. Edge, Helium, USB, network capture, native parity and school performance remain unverified. Brave and Chrome were tested on the engineering file only.
+- [School trials](MANUAL_QA.md), Edge, Helium, USB, network capture and native parity remain unverified. Dense wires may overlap. Manual bends, rotation and group editing remain.
 - One local check during T-0016 exceeded five seconds on the 600,000-toggle test. It passed in isolation and on subsequent full checks without timeout or test changes. Monitor on slower machines.
 
 ## Needs the human

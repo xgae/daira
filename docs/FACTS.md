@@ -18,3 +18,11 @@ No IC pinouts or component parameters are approved yet. Do not invent any.
 | B1 | Vite builds the library in memory for the HTML packager. | [JavaScript API](https://vite.dev/guide/api-javascript.html#build), [build options](https://vite.dev/config/build-options.html#build-write), [local lockfile](../package-lock.json) | Sourced and tested with the existing MIT-licensed Vite 8.4.2. npm registry release date 2026-12-08, checked 2026-12-31. No new package installed. |
 | B2 | A local script can start a worker from a Blob URL. | [MDN embedded workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers#embedded_workers), [worker policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/worker-src) | Sourced. Observed from disk in two browsers. See [evidence](FEATURES.md). |
 | B3 | Node can execute an embedded script as a worker with the eval option. | [Node worker threads](https://nodejs.org/docs/latest-v22.x/api/worker_threads.html), [local test](../scripts/build-offline.mjs) | Sourced and tested. Only the freshly built project script runs here. |
+
+## Interactive editor
+
+| ID | Fact | Source | Status |
+| --- | --- | --- | --- |
+| B4 | The schematic draws vector outlines, rounded controls and scaled coordinates. | MDN [Path2D](https://developer.mozilla.org/en-US/docs/Web/API/Path2D/Path2D), [roundRect](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/roundRect), [setTransform](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/setTransform) | Used in [paint.ts](../apps/web/paint.ts). |
+| B5 | Pointer capture directs subsequent pointer events to the canvas during a drag. | MDN [setPointerCapture](https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture) | Used in [editor.ts](../apps/web/editor.ts). Manual drag checks in Brave. |
+| B6 | The editor observes canvas size and schedules drawing before repaint. | MDN [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) | Sourced. School hardware frame timing pending. |
