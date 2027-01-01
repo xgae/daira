@@ -34,3 +34,43 @@ test('current row, output columns and warning state follow the measured circuit'
   b.clear();
   assert.doesNotMatch(instrument(b.sheet,measure(b.sheet),0), /<table/);
 });
+
+test('scope steps are the measured rows, with the active sample and no fake time axis', () => {
+  const b = new Board(example());
+  const html=instrument(b.sheet,measure(b.sheet),1);
+  assert.match(html,/data-samples="0110"/);
+  assert.match(html,/data-samples="0001"/);
+  assert.match(html,/data-active="2"/);
+  b.toggle('B');
+  assert.match(instrument(b.sheet,measure(b.sheet),0),/data-active="3"/);
+  b.cut(4);
+  assert.doesNotMatch(instrument(b.sheet,measure(b.sheet),1),/data-samples/);
+});
+
+test('conflict at an indicator differs from unknown and floating', () => {
+  const b=new Board(example());
+  b.cut(4);
+  const html=()=>instrument(b.sheet,measure(b.sheet),1);
+  assert.match(html(),/data-level="floating"/);
+  b.sheet.wires.push(...['A','B'].map(componentId=>({
+    from:{componentId,pin:'Y'},to:{componentId:'S',pin:'A'},
+  })));
+  assert.match(html(),/data-level="conflict">S<b>!<\/b>/);
+  assert.match(html(),/data-level="unknown">C<b>X<\/b>/);
+});
+
+test('last 16 rows of an eight switch sweep keep equal slots and sparse labels', () => {
+  const b = new Board();
+  for (let i=0;i<8;i++) {
+    b.add('SWITCH',{x:0,y:150*i});
+    b.toggle('I'+(i+1));
+  }
+  b.add('LED',{x:220,y:0});
+  b.join({componentId:'I8',pin:'Y'},{componentId:'L1',pin:'A'});
+  const html = instrument(b.sheet,measure(b.sheet),0);
+  assert.match(html,/data-active="255"/);
+  assert.match(html,/data-samples="0101010101010101"/);
+  const ticks = html.split('class="ticks"')[1].split('</div>')[0];
+  assert.equal(ticks.match(/<span>/g).length,16);
+  assert.deepEqual(ticks.match(/\d+/g),['241','245','249','253']);
+});

@@ -1,3 +1,4 @@
+import { conflicts, level, signals, tokens, type Palette } from './workspace.js';
 import { key, pins, snap, type Part, type Point, type Pin, type Sheet, type Reading } from './board.js';
 
 export type View = Point & { k: number };
@@ -99,8 +100,6 @@ export function hit(sheet: Sheet, p: Point, k: number): Hit {
   return closest;
 }
 
-const ink = '#16394a', paper = '#f3f8f8', gold = '#a86400';
-const signals = { 0: '#416585', 1: '#007960', X: '#b34327', Z: '#70429e' };
 export const shapes = {
   NOT: 'M-32 -30 L28 0 L-32 30Z',
   AND: 'M-35 -31 H3 A31 31 0 0 1 3 31 H-35Z',
@@ -113,21 +112,30 @@ export function outline(kind: string) {
   return { path: shapes[base], invert: ['NOT','NOR','NAND','XNOR'].includes(kind), base };
 }
 
-let dots: CanvasPattern | null = null;
-function grid(c: CanvasRenderingContext2D) {
-  if (!dots) {
+let pattern: { palette: Palette; dots: CanvasPattern; size: number } | undefined;
+function grid(c: CanvasRenderingContext2D, p: Palette, k: number) {
+  const size = k < .65 ? 40 : k > 1.6 ? 10 : 20;
+  if (pattern?.palette !== p || size !== pattern.size) {
     const tile = document.createElement('canvas');
-    tile.width = tile.height = 20;
+    tile.width = tile.height = size*5;
     const t = tile.getContext('2d')!;
-    t.fillStyle = '#b7ccce';
-    t.fillRect(9,9,2,2);
-    dots = c.createPattern(tile,'repeat');
+    for (let i=0; i<5; i++) {
+      t.fillStyle = i ? p.grid : p.major;
+      t.fillRect(i*size,0,1,tile.height);
+      t.fillRect(0,i*size,tile.width,1);
+    }
+    pattern = { palette:p, dots:c.createPattern(tile,'repeat')!, size };
   }
-  return dots!;
+  return pattern.dots;
 }
 
 export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Reading | undefined,
-  pick: Pick, start: Pin | undefined, cursor: Point | undefined, hover: Pin | undefined) {
+  pick: Pick, start: Pin | undefined, cursor: Point | undefined, hover: Pin | undefined,
+  p: Palette = tokens['daylight-classroom']) {
+  const {ink,canvas:paper,accent} = p;
+  const shorted = conflicts(sheet,r);
+  const state = (pin: string) => level(r?.values[pin], shorted.has(pin));
+  const colorOf = (pin: string) => p[state(pin) ?? 'muted'];
   const c = canvas.getContext('2d')!;
   const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(2,devicePixelRatio);
   if (canvas.width !== Math.round(w*d) || canvas.height !== Math.round(h*d)) {
@@ -137,7 +145,7 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   c.setTransform(d,0,0,d,0,0);
   c.fillStyle = paper; c.fillRect(0,0,w,h);
   c.translate(v.x,v.y); c.scale(v.k,v.k);
-  c.fillStyle = grid(c); c.fillRect(-v.x/v.k,-v.y/v.k,w/v.k,h/v.k);
+  c.fillStyle = grid(c,p,v.k); c.fillRect(-v.x/v.k,-v.y/v.k,w/v.k,h/v.k);
   c.lineJoin = c.lineCap = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const stroke = (points: Point[], color: string, width = 2.5) => {
     c.beginPath(); c.strokeStyle = color; c.lineWidth = width;
@@ -153,25 +161,25 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   // Wire ends must remain continuous right up to a selected pin.
   const selected = typeof pick === 'string' && sheet.parts.find(p => p.id === pick);
   if (selected) {
-    c.fillStyle = '#d8eeeb'; c.strokeStyle = signals[1]; c.lineWidth = 1.6;
+    c.fillStyle = p.tint; c.strokeStyle = accent; c.lineWidth = 1.6;
     c.beginPath(); c.roundRect(selected.x-70,selected.y-58,140,116,12); c.fill(); c.stroke();
   }
   const wires = paths(sheet, sheet.parts.flatMap(pins));
   wires.forEach((line,i) => {
-    const val = r?.values[key(sheet.wires[i]!.from)];
-    stroke(line,pick === i ? '#ffc45a' : paper, pick === i ? 10 : 8);
-    c.setLineDash(val === 'X' ? [7,5] : val === 'Z' ? [1,6] : []);
-    stroke(line, val === undefined ? '#849aa2' : signals[val], val === 1 ? 4 : 2.5);
+    const pin = key(sheet.wires[i]!.from), value = state(pin);
+    const cue = value && signals[value];
+    stroke(line,pick === i ? accent : paper, pick === i ? 10 : 8);
+    c.setLineDash(cue?.dash ?? []);
+    stroke(line,colorOf(pin),cue?.width ?? 2);
     c.setLineDash([]);
   });
   for (const {x,y,source} of branches(sheet,wires)) {
-    const val = r?.values[source];
-    const color = val === undefined ? '#849aa2' : signals[val];
+    const color = colorOf(source);
     circle(x,y,3.5,color,color);
   }
   if (start && cursor) {
     const end = hover ?? cursor;
-    c.setLineDash([7,5]); stroke([start,{x:end.x,y:start.y},end],gold); c.setLineDash([]);
+    c.setLineDash([7,5]); stroke([start,{x:end.x,y:start.y},end],accent); c.setLineDash([]);
   }
   for (const part of sheet.parts) {
     const {x,y,id,kind} = part;
@@ -179,46 +187,48 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
     const contacts = pins(part);
     for (const t of contacts) {
       const input = t.pin !== 'Y';
-      stroke([{x:t.x-x,y:t.y-y},{x:input ? -10 : 10,y:t.y-y}],ink);
+      stroke([{x:t.x-x,y:t.y-y},{x:input ? -10 : 10,y:t.y-y}],colorOf(t.key));
     }
-    const val = r?.values[contacts.at(-1)!.key];
-    const color = val === undefined ? '#889ca4' : signals[val];
+    const output = contacts.at(-1)!.key;
+    const val = state(output), color = colorOf(output);
     if (kind === 'SWITCH') {
       const on = part.value === 1;
       c.beginPath(); c.roundRect(-39,-21,78,42,21);
-      c.fillStyle = signals[part.value]; c.fill();
-      circle(on ? 17 : -17,0,15,'white','white');
-      label(String(part.value),on ? -17 : 17,1,19,'white');
-      label(id,0,-40,17);
+      const track = on ? p.high : p.low;
+      c.fillStyle = p.raised; c.fill(); c.strokeStyle = track; c.lineWidth = 2; c.stroke();
+      circle(on ? 17 : -17,0,13,track,track);
+      label(String(part.value),on ? -17 : 17,1,19,track);
+      label(id,0,-40,15,p.muted);
     } else if (kind === 'LED') {
-      circle(0,0,27,'white',ink);
-      circle(0,0,20,val === 1 ? '#6ce9b0' : '#e7eef4',color);
-      if (val === 1) for (let i=-1;i<=1;i++) {
+      circle(0,0,27,p.panel,color);
+      circle(0,0,20,val === 'high' ? p.high : p.raised,color);
+      if (val === 'high') for (let i=-1;i<=1;i++) {
         stroke([{x:i*15,y:-32},{x:i*19,y:-41}],color,3);
       }
-      label(String(val ?? '·'),0,1,21); label(id,0,46,17);
+      label(val ? signals[val].badge : '·',0,1,21,val === 'high' ? paper : color); label(id,0,46,15,p.muted);
     } else {
       const {path,base,invert} = outline(kind);
       c.save();
       if (invert && base !== 'NOT') c.translate(-6,0);
       if (contacts.length === 5) c.scale(1,1.25);
-      c.fillStyle = 'white'; c.strokeStyle = ink; c.lineWidth = 3;
+      c.fillStyle = p.raised; c.strokeStyle = accent; c.lineWidth = 2.5;
       const body = new Path2D(path); c.fill(body); c.stroke(body);
       c.restore();
-      if (invert) circle(34,0,5.5,'white',ink);
+      if (invert) circle(34,0,5.5,p.panel,accent);
       label(kind,base === 'NOT' ? -12 : invert ? -5 : 0,1,base === 'NOT' ? 11 : 13);
-      label(id,0,-49,14);
+      label(id,0,-49,14,p.muted);
     }
     for (const pin of contacts) {
-      const level = r?.values[pin.key], tint = level === undefined ? ink : signals[level];
+      const value = state(pin.key), tint = colorOf(pin.key);
       const px = pin.x-x, py = pin.y-y;
-      if (pin.key === hover?.key || pin.key === start?.key) circle(px,py,11,'#fff0b3',gold);
-      if (level === 'Z') {
+      if (pin.key === hover?.key || pin.key === start?.key) circle(px,py,11,p.tint,accent);
+      if (value === 'floating') {
         c.save(); c.translate(px,py); c.rotate(Math.PI/4);
-        c.fillStyle = 'white'; c.fillRect(-5,-5,10,10); c.strokeStyle = tint;
+        c.fillStyle = paper; c.fillRect(-5,-5,10,10); c.strokeStyle = tint;
         c.lineWidth = 2; c.strokeRect(-5,-5,10,10); c.restore();
-      } else circle(px,py,5,level === 1 ? tint : 'white',tint);
-      if (level === 'X') label('×',px,py,15,tint);
+      } else circle(px,py,5,value === 'high' ? tint : paper,tint);
+      if (value === 'conflict') { circle(px,py,7,tint,tint); label('!',px,py,14,paper); }
+      if (value === 'unknown') label('×',px,py,15,tint);
     }
     c.restore();
   }

@@ -1,3 +1,4 @@
+import { conflicts, level, signals } from './workspace.js';
 import { outline } from './paint.js';
 import { key, type Kind, type Reading, type Sheet } from './board.js';
 
@@ -27,6 +28,7 @@ export const labels = {
   connect:['اختر طرف السلك الآخر','Choose the second pin'], cancel:['إلغاء','Cancel'],
   tips:['انقر على مفتاح لتبديله أو على طرفين للتوصيل','Click a switch to toggle it or two pins to wire them'],
   selected:['المحدّد','Selected'], board:['لوحة الدائرة','Circuit board'], zoomIn:['تكبير','Zoom in'], zoomOut:['تصغير','Zoom out'],
+  scope:['الإشارات حسب صفوف الجدول','Signals by table row'], conflict:['تعارض','Conflict'],
   legend:['الإشارات','Signals'], high:['مرتفع','High'], low:['منخفض','Low'], unknown:['مجهول','Unknown'], floating:['عائم','Floating'],
   wire:['سلك','Wire'], parts:['مكوّنات','Parts'], wires:['أسلاك','Wires'], local:['يعمل محليًا','Offline'],
   language:['اللغة','Language'], transient:['العمل غير محفوظ','Unsaved session'],
@@ -60,13 +62,32 @@ export function palette(lang: Lang, term: string) {
     '<p>'+labels.none[lang]+'</p>';
 }
 
+function scope(table: NonNullable<Reading['table']>, title: string) {
+  const start = Math.floor(table.activeRow/16)*16;
+  const rows = table.rows.slice(start,start+16);
+  const step = 192/rows.length;
+  const lines = table.outputs.map((id,i) => {
+    const bits = rows.map(row=>row.outputs[i]).join('');
+    const path = [...bits].map((bit,j)=>(j?'V':'M0 ')+(bit==='1'?5:23)+'H'+(j+1)*step).join('');
+    const sample = bits[table.activeRow-start]!;
+    return `<div dir="ltr" data-samples="${bits}" data-level="${sample==='1'?'high':'low'}">
+      <b>${safe(id)}</b><svg aria-hidden="true" viewBox="0 0 192 28" preserveAspectRatio="none">
+      <rect x="${(table.activeRow-start)*step}" width="${step}" height="28"/>
+      <path d="${path}"/></svg><strong>${sample}</strong></div>`;
+  });
+  return `<div class="scope" data-active="${table.activeRow}"><h3>${title}
+    <bdi dir="ltr">${table.activeRow+1} / ${table.rows.length}</bdi></h3>${lines.join('')}
+    <div class="ticks" dir="ltr">${rows.map((_,i)=>'<span>'+(rows.length>8 && i%4 ? '' : String(i+start+1))+'</span>').join('')}</div></div>`;
+}
+
 export function instrument(sheet: Sheet, result: Reading | undefined, lang: Lang) {
   const t = (id: Label) => labels[id][lang];
   if (!result) return '<p>'+t('pending')+'</p>';
   const {table, values, issues, reason} = result;
+  const shorted = conflicts(sheet,result);
   const lights = sheet.parts.filter(p => p.kind === 'LED').map(p => {
-    const v = values[p.id+'.A'];
-    return `<span class="reading" data-level="${v}">${safe(p.id)}<b>${v}</b></span>`;
+    const pin = p.id+'.A', v = level(values[pin],shorted.has(pin))!;
+    return `<span class="reading" data-level="${v}">${safe(p.id)}<b>${signals[v].badge}</b></span>`;
   }).join('');
   const rows = table ? `<div class="scroll"><table dir="ltr"><thead><tr>${
     [...table.inputs,...table.outputs].map(id => '<th>'+safe(id)+'</th>').join('')
@@ -75,7 +96,7 @@ export function instrument(sheet: Sheet, result: Reading | undefined, lang: Lang
   ).join('')}</tbody></table></div>` : '<p>'+t(reason ?? 'incomplete')+'</p>';
   const warnings = issues.map(i => `<p class="warning"><bdi>${safe(i.targets.map(key).join(', '))}</bdi> ${safe(lang ? i.message.en : i.message.ar)}</p>`).join('');
   return `<h2>${t('results')}</h2><div class="levels" dir="ltr">${lights}</div>
-    <h3>${glyph(icons.table)}${t('table')}</h3>${rows}<h3>${t('alerts')}</h3>
+    <h3>${glyph(icons.table)}${t('table')}</h3>${rows}${table ? scope(table,t('scope')) : ''}<h3>${t('alerts')}</h3>
     ${warnings || (sheet.parts.length ? '<p class="ok">✓ '+t('ok')+'</p>' : '<p>'+t('empty')+'</p>')}`;
 }
 
@@ -99,8 +120,8 @@ export function layout(lang: Lang) {
     <div class="desk"><canvas dir="ltr" tabindex="0" aria-label="${t('board')}"></canvas></div>
     <div class="hint"><span id="hint" role="status"></span><button hidden id="cancel">${t('cancel')} ×</button></div></section>
     <aside id="data"></aside></main>
-    <footer><span id="stats"></span><div class="legend">${(['high','low','unknown','floating'] as const).map((id,i)=>
-      '<span><b>'+['1','0','X','Z'][i]+'</b> '+t(id)+'</span>').join('')}</div>
+    <footer><span id="stats"></span><div class="legend">${(['high','low','unknown','floating','conflict'] as const).map((id,i)=>
+      '<span><b>'+['1','0','X','Z','!'][i]+'</b> '+t(id)+'</span>').join('')}</div>
     <span>${t('local')} · ${t('transient')}</span></footer>`;
 }
 
@@ -144,8 +165,8 @@ section{min-height:0;display:grid;grid-template-rows:auto 1fr auto;min-width:0}
 .hint{min-height:46px;border-top:1px solid var(--edge);padding:6px 15px;justify-content:space-between;font-size:14px}
 #cancel{padding:4px;color:#8b381d}.levels{gap:8px;flex-wrap:wrap}
 .reading{flex:1;min-width:70px;background:#edf3fa;color:#365d80;border-radius:7px;display:flex;align-items:center;justify-content:space-between;padding:9px 13px;font:bold 16px Arial}
-.reading[data-level="1"]{color:#006451;background:#d9f5e9}.reading b{font:700 23px monospace}
-.reading[data-level="X"]{color:#932f17;background:#ffebe0}.reading[data-level="Z"]{color:#653799;background:#f1e9fc}
+.reading[data-level="high"]{color:#006451;background:#d9f5e9}.reading b{font:700 23px monospace}
+.reading[data-level="unknown"]{color:#932f17;background:#ffebe0}.reading[data-level="floating"]{color:#653799;background:#f1e9fc}
 .scroll{overflow:auto;max-height:42vh;border:1px solid var(--edge);border-radius:8px}
 table{border-collapse:collapse;text-align:center;width:100%;font:16px/1.45 monospace}
 th,td{padding:8px 5px}th{background:var(--soft);position:sticky;top:0;color:var(--sub)}
@@ -154,7 +175,15 @@ tr[aria-current=true] td:first-child{box-shadow:inset 4px 0 var(--green)}
 p{color:var(--sub);line-height:1.7;margin:5px;font-size:14px}.warning{color:#924013}.ok{color:var(--green)}
 footer{border-top:1px solid var(--edge);background:#f7faf9;color:var(--sub);font-size:13px;min-height:36px;padding:6px 18px;justify-content:space-between}
 .legend{gap:16px}.legend b{color:var(--green);font:700 15px monospace}
-.legend span:nth-child(2) b{color:#365d80}.legend span:nth-child(3) b{color:#ac3922}.legend span:last-child b{color:#69429b}
+.legend span:nth-child(2) b{color:#365d80}.legend span:nth-child(3) b{color:#ac3922}.legend span:nth-child(4) b{color:#69429b}
+.reading[data-level="conflict"],.legend span:last-child b{color:#a51738}
+.scope{border-block-start:1px solid var(--edge);margin-block-start:16px}
+.scope h3{justify-content:space-between}.scope bdi{font:12px monospace}
+.scope div[data-level]{display:grid;grid-template-columns:34px 1fr 18px;align-items:center;font:14px monospace}
+.scope svg{width:100%;height:33px;color:var(--green);background:var(--soft)}
+.scope rect{fill:currentColor;opacity:.13;stroke:none}.scope path{vector-effect:non-scaling-stroke}
+.scope strong{text-align:end}.ticks{display:flex;padding-inline:34px 18px;font:11px monospace}
+.ticks span{flex:1 1 0;min-inline-size:0;display:grid;justify-content:center}
 @media(max-height:760px){
   #bin{padding-block:10px}#bin h2{margin-bottom:6px}#list h3{margin-block:9px 3px}
   #list button{min-height:38px;padding-block:2px}label{margin-top:6px;padding-top:6px}
