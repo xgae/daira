@@ -43,7 +43,8 @@
 | T-0038 | Live seven-gate comparison board | Fajer | merged via PR #39 | `agent/T-0038-gate-board` |
 | T-0039 | Readable labels at classroom zoom | Fajer | merged via PR #40 | `agent/T-0039-school-zoom` |
 | T-0040 | Repeatable offline appearance checks | Fajer | merged via PR #41 | `agent/T-0040-visual-review` |
-| T-0041 | Circuit drawing guide and release status | Fajer | locally verified | `agent/T-0041-drawing-guide` |
+| T-0041 | Circuit drawing guide and release status | Fajer | merged via PR #42 | `agent/T-0041-drawing-guide` |
+| T-0042 | DAIRA circuit ring and icon exports | Fajer | in progress | `agent/T-0042-orbital-mark` |
 
 ## R1 competition sequence
 
@@ -66,6 +67,7 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 9 | T1 | T-0018 and T-0022 to T-0025 cover live tables | Changing a circuit changes its measured rows while preserving switches. Input selection and answer comparison controls remain. |
 | 9a | E11, X2 | T-0028 to T-0034 cover workspace controls, boundaries and documentation | Independent themes, shapes and layouts, fixed signal cues, row traces and native payload checks. Host builds and trials remain. |
 | 9b | E11, P4, T1 | T-0035 to T-0041 add independent drawing and panel choices | Compare seven real gates. Profiles preserve live results. Check classroom devices before release. |
+| 9c | E11, X2 | T-0042 onward cover the owner’s icon and repository presentation | Switch themes without a simulation request. Check the offline icon, export sizes and public instructions. |
 | 10 | L1–L3 | Deliver the first checked exercise and A4 checklist in separate cards | A wrong circuit fails. A corrected circuit passes. Editing it invalidates the pass. Print student name and rows 2 and 5. |
 
 Continue with 1-2 through 1-7, save and recovery, competition evidence and native platform work in Master §11. Use separate cards for the shared core parity tests, Windows C++ app, Linux C++ app, Debian and Arch packaging, Kotlin Android app, Swift iOS app and release verification.
