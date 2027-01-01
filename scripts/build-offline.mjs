@@ -152,3 +152,91 @@ test('the interactive editor contains the real worker and responds to live edits
   assert.equal(last.values['L.A'], 'Z');
   assert.equal(last.table, undefined);
 });
+
+test('host payloads keep one editor and its packaged worker on all four systems', async () => {
+  const { stage } = await import('./host-assets.mjs');
+  const entry = await readFile('dist/DAIRA.html');
+  const plans = await stage();
+  assert.deepEqual(plans.map(p=>p.id), ['windows','linux','android','ios']);
+  assert.deepEqual(plans.map(p=>[p.language,p.view,...p.packages]), [
+    ['C++','WebView2','portable-exe','installer-exe'], ['C++','WebKitGTK','deb','arch'],
+    ['Kotlin','WebView','apk'], ['Swift','WKWebView','signed-app'],
+  ]);
+  for (const plan of plans) assert.deepEqual(await readFile(plan.path),entry);
+  await assert.rejects(stage('DAIRA-engine-check.html'), /entry/);
+});
+
+test('the packaged kernel ignores presentation metadata across all eight modes', async t => {
+  const html = await readFile('dist/DAIRA.html','utf8');
+  const code = inspect(html);
+  const run = workerClient(t,code);
+  const sheet = {parts:[{id:'i',kind:'SWITCH',value:1,x:0,y:0},{id:'o',kind:'LED',x:300,y:0}],
+    wires:[{from:{componentId:'i',pin:'Y'},to:{componentId:'o',pin:'A'}}]};
+  const expected=await run({id:1,sheet});
+  assert.equal(expected.result.values['o.A'],1);
+  for (const theme of ['lab-bench','midnight-navy','phosphor','daylight-classroom']) {
+    for (const layout of ['studio','focus']) {
+      assert.deepEqual(await run({id:1,sheet,theme,layout}),expected);
+    }
+  }
+});
+
+test('real editor callbacks never restart or message the worker for appearance changes', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const code = inspect(await readFile('dist/DAIRA.html','utf8'));
+  // Exercise the packaged event handlers with a minimal document. Observe requests only.
+  // No measurement is returned here. The worker tests above compute the answers.
+  const events = [];
+  class Worker {
+    constructor() { events.push('start'); }
+    postMessage(message) { events.push(JSON.stringify(message)); }
+    terminate() { events.push('stop'); }
+  }
+  const nodes = new Map();
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      dataset:{}, style:{}, classList:{toggle(){}}, clientWidth:800, clientHeight:520,
+      setAttribute(){}, insertBefore(){}, replaceChildren(){}, querySelectorAll:()=>[],
+      querySelector:q=>id==='data'?null:element(id+q),
+    });
+    return nodes.get(id);
+  }
+  const choices = [
+    ...['lab-bench','midnight-navy','phosphor','daylight-classroom'].map(themeChoice=>({dataset:{themeChoice}})),
+    ...['square','soft','round'].map(shapeChoice=>({dataset:{shapeChoice}})),
+  ];
+  for (const button of choices) button.setAttribute=(key,value)=>{button[key]=value;};
+  const document = {
+    currentScript:{textContent:code}, documentElement:element('root'), body:element('body'),
+    getElementById:element, querySelector:element, createTextNode:String,
+    querySelectorAll:q=>q==='.profiles button'?choices:[],
+  };
+  runInNewContext(code, {
+    document, Blob, URL, Worker, ResizeObserver:class { observe(){} disconnect(){} },
+    requestAnimationFrame:()=>1, clearTimeout(){}, window:{ setTimeout:()=>1 },
+  });
+  assert.equal(events.length,2);
+  assert.equal(events[0],'start');
+  const initial = JSON.parse(events[1]);
+  assert.deepEqual(Object.keys(initial).sort(),['id','sheet']);
+  const root=document.documentElement.dataset;
+  for (const layout of ['focus','studio']) {
+    element('mode').onclick();
+    assert.equal(root.layout,layout);
+    for (const choice of choices) {
+      choice.onclick();
+      assert.equal(choice['aria-pressed'],'true');
+      const {themeChoice,shapeChoice}=choice.dataset;
+      if (themeChoice) assert.equal(root.theme,themeChoice);
+      if (shapeChoice) assert.equal(root.shape,shapeChoice);
+    }
+  }
+  assert.equal(events.length,2);
+  element('pause').onclick();
+  assert.equal(events[2],'stop');
+  element('mode').onclick();
+  assert.equal(events.length,3);
+  element('pause').onclick();
+  assert.equal(events[3],'start');
+  assert.deepEqual(JSON.parse(events[4]).sheet,initial.sheet);
+});

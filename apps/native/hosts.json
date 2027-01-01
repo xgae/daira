@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "entry": "DAIRA.html",
+  "platforms": [
+    {
+      "id": "windows",
+      "language": "C++",
+      "view": "WebView2",
+      "packages": [
+        "portable-exe",
+        "installer-exe"
+      ]
+    },
+    {
+      "id": "linux",
+      "language": "C++",
+      "view": "WebKitGTK",
+      "packages": [
+        "deb",
+        "arch"
+      ]
+    },
+    {
+      "id": "android",
+      "language": "Kotlin",
+      "view": "WebView",
+      "packages": [
+        "apk"
+      ]
+    },
+    {
+      "id": "ios",
+      "language": "Swift",
+      "view": "WKWebView",
+      "packages": [
+        "signed-app"
+      ]
+    }
+  ]
+}
