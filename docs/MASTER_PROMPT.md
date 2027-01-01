@@ -4,7 +4,7 @@
 
 ## 0. How to use this brief
 
-**Active scope, 2026-12-31.** R0 is complete. Follow the R1 competition plan in §11 and D-17 through D-22 in `docs/DECISIONS.md`. These decisions supersede earlier scope and merge instructions in historical prompts and notes. All 25 Laws and §3 remain in force. Build independently of the standalone demos. Keep the original folders and extracted textbook material local. D-22 permits an isolated historical prerelease only. All official builds, tests and packages exclude those prototypes.
+**Active scope, 2026-12-31.** R0 is complete. Follow the R1 competition plan in §11 and D-17 through D-25 in `docs/DECISIONS.md`. These decisions supersede earlier scope and merge instructions in historical prompts and notes. All 25 Laws and §3 remain in force. Build independently of the standalone demos. Keep the original folders and extracted textbook material local. D-22 permits an isolated historical prerelease only. All official builds, tests and packages exclude those prototypes.
 
 This document is your complete brief: the goal, the reasons behind it, the constraints, the decisions that are already made, the feature list, the phases, and the rules for how to work. The project is long. You will work on it across many sessions, and you forget everything between sessions except what is written in files. So your first job (R0, Section 11) is to turn the rules in this brief into a few repository files (`AGENTS.md`, `docs/STATUS.md`, `docs/FEATURES.md`, …), and your last job in every session is to update them.
 
@@ -87,18 +87,18 @@ This project must be safe for the student and the school to use and share. Follo
 
 ## 5. Technology decisions (already made)
 
-**Platform amendment (D-20).** The permanent offline HTML and the native desktop and Android applications are all product deliverables. HTML is the first milestone. The native applications have their own controls, circuit canvas, file handling, printing and accessibility. Do not wrap the website in Electron or a WebView. The targets below supersede historical prompts.
+**Platform amendment (D-25).** Keep the web build permanently. Native hosts bundle this same local interface, worker and kernel with platform file, preference, accessibility and print services. This supersedes historical restrictions on native wrappers.
 
 Change a decision only through a written ADR in `docs/DECISIONS.md` that explains why the alternative is clearly better for the Replacement Test.
 
-- **D-01 Language and tooling.** Strict TypeScript for web and the current core, Node 22 or newer. Use the native languages in D-20 for installed apps. npm workspaces (use pnpm only if it is already installed). Vite for bundling, Vitest for unit tests, Playwright for end-to-end tests, ESLint and Prettier, Zod for validating files and messages.
+- **D-01 Language and tooling.** Strict TypeScript for web and the current core, Node 22 or newer. Use the native languages in D-25 for installed apps. npm workspaces (use pnpm only if it is already installed). Vite for bundling, Vitest for unit tests, Playwright for end-to-end tests, ESLint and Prettier, Zod for validating files and messages.
 - **D-02 Web UI.** React for panels, dialogs, and instruments. The schematic canvas is plain HTML Canvas 2D (not WebGL), so it runs on old integrated GPUs and in virtual machines. Vector symbols are stored as path data and drawn with Path2D. Static layers (grid, symbols) are cached on offscreen canvases; only changed or animated regions are redrawn.
 - **D-03 Run simulation off the UI thread.** Use a platform worker thread in native apps and a Web Worker on the web (Node `worker_threads` in tests) so the UI never freezes. A watchdog restarts the worker if a simulation hangs.
 - **D-04 Our own engines.** Analog: a modified nodal analysis (MNA) solver. Digital: an event-driven simulator. Both live in `packages/core` with zero DOM dependencies. The real ngspice program is used only as an offline reference to generate test data (a dev tool, never shipped). An ‘accurate mode’ that runs ngspice compiled to WebAssembly is a post-v1.0 option behind the same `Engine` interface.
-- **D-05 Native applications (D-20).** Windows 10 and 11 x64 use C++ and Win32. Debian and Arch Linux share a C++ desktop UI with separate packaging. Android uses Kotlin, native views, touch controls and a narrow bridge to the common native engine. Keep all UI code out of the kernel. Review toolkit licences, footprint, keyboard input and Arabic support before adoption.
-- **Shared simulation.** Keep the current TypeScript package operational. Test a portable C++ implementation in `packages/core` with both direct native builds and an embedded WebAssembly build behind the same web API. Compare all four signals, queue ordering, faults, recovery, tables, saved files and assessment output against hand-derived cases and the reference on every platform. Keep the current implementation until parity, offline operation and performance are proven. Do not ship diverging engines.
+- **D-05 Native applications (D-25).** Use native Windows C++ and Linux C++ hosts, Kotlin for Android and Swift for iOS. Review runtime licences, footprint, touch and keyboard input, Arabic shaping and offline prerequisites before adoption.
+- **Shared simulation.** Build once from packages/core and apps/web under tsconfig.json and vitest.config.ts conventions. Compare four signals, conflicts, event order, recovery, tables and saved work against known answers on each platform. Keep visual settings and platform calls out of simulation.
 - **D-06 Web build.** One self-contained HTML file with all assets inlined. Open directly from disk, a USB drive or a shared folder. Also test the hosted copy on GitHub Pages. No runtime fetches, external imports or required service worker. Test Blob workers, IndexedDB autosave and local save/open on Brave, Helium, Edge and Chrome. Provide download and upload if native file selection is unavailable. Show a clear warning when browser storage is unavailable.
-- **D-07 Native packaging.** Windows portable EXE with ZIP and a per-user installer, Debian .deb, Arch Linux package with PKGBUILD, and a signed Android APK. Include offline prerequisites, test .daira file associations and keep signing credentials private. Use no packers or obfuscation. Publish SHA-256 checksums and Arabic and English notes. Launch without administrator rights. System package installation can require a system administrator.
+- **D-07 Native packaging.** Windows portable EXE with ZIP and a per-user installer, Debian .deb, Arch Linux package with PKGBUILD, a signed Android APK and a signed iOS app. Include offline prerequisites, test .daira file associations and keep signing credentials private. Use no packers or obfuscation. Publish SHA-256 checksums and Arabic and English notes. Launch without administrator rights. System package installation can require a system administrator.
 - **D-08 File format.** UTF-8 JSON, human-readable, with an integer `schemaVersion`, a tested migration chain, Zod validation, and preservation of unknown fields. Extension `.daira` for circuits and `.daira-lab` for lab packages. Exports: PNG, SVG, PDF, SPICE netlist (`.cir`), and CSV for waveforms and tables.
 - **D-09 PDF and printing.** Use a web print stylesheet and native print services on installed platforms. Verify A4 output, joined Arabic letters, mixed-direction text and identical checklist values. No PDF tool may break Arabic shaping.
 - **D-10 Internationalisation.** All strings live in locale files (`ar`, `en`). Full RTL mirroring using CSS logical properties on the web and native layout direction on installed platforms. A lint step fails on missing keys. A glossary file (`i18n/glossary.ar.md`) holds the Arabic electronics terms and follows the textbook’s vocabulary. The schematic canvas stays left-to-right (circuit diagrams are not mirrored). A setting chooses Western digits (0–9) or Eastern Arabic-Indic digits (٠–٩); default to whichever the textbook uses.
@@ -122,7 +122,8 @@ daira/
   apps/web/              # the web build: one self-contained HTML file (D-06)
   apps/windows/          # C++ and Win32, portable and installer
   apps/linux/            # C++ desktop UI, Debian and Arch packages
-  apps/android/          # Kotlin native UI and signed APK
+  apps/android/          # Kotlin host and signed APK
+  apps/ios/              # Swift host and signed iOS app
   tests/                 # unit tests, golden files, Playwright end-to-end tests
   tasks/                 # Task Cards (Section 22.2)
   tools/                 # pack, apply, fixture generators, symbol sheet, licence check, doctor, fidelity
@@ -219,7 +220,7 @@ Each requirement names the release in which it first ships (Section 11). Anythin
 | E8 | Export PNG and SVG; print on A4 in black and white | R1 |
 | E9 | Projector mode: high contrast, thicker lines, UI scale 125–200%, side panels hidden | R1 |
 | E10 | Tabs for several circuits; text notes; title block (name, class, student, date) | R2 |
-| E11 | Settings: language, theme, UI scale, symbol standard (distinctive-shape default, IEC option), digit style, animation level, power-up state | R2 |
+| E11 | Switch themes, layout and shape instantly in R1 under D-25. Remaining settings include scale, symbol standard, digit style, animation level and power-up state. | R1–R2 |
 | S1 | Run, Pause, Step; live editing (flip a switch and see the result at once) | R1 |
 | S2 | Digital engine with 0, 1, X, Z (6.3) | R1 |
 | S3 | Lite analog for supply, switch, resistor, and LED (6.2) | R1 |
@@ -246,8 +247,8 @@ Each requirement names the release in which it first ships (Section 11). Anythin
 | Q2 | Web build: one self-contained HTML file that runs offline from a USB stick, a shared folder, or GitHub Pages, with no installation, no administrator rights, and no network at runtime (tested) | R1 |
 | Q3 | Documentation: one-page Arabic quick-start and first-run tour (R1); in-app help for every chapter and the teacher guide (R5) | R1, R5 |
 | Q4 | Accessibility basics (Section 15) | R2 |
-| X1 | GitHub releases with checksums and release notes in Arabic and English; include each verified platform artifact under D-20 | every release |
-| X2 | Native Windows, Debian, Arch Linux and Android interfaces with common offline circuit and grading behaviour | native milestones |
+| X1 | GitHub releases with checksums and release notes in Arabic and English; include each verified platform artifact under D-25 | every release |
+| X2 | Native Windows, Debian, Arch Linux, Android and iOS hosts sharing the offline UI and engine | native milestones |
 
 Animations in v1.0 are the six in Section 8.7. The performance, reliability, and security requirements are in Section 15.
 
@@ -328,19 +329,19 @@ Gate: a chapter release does not ship until the groups it needs are green and `d
 
 ## 11. Roadmap: ship one textbook chapter at a time
 
-### R1 competition plan (D-17, D-20 to D-22)
+### R1 competition plan (D-17, D-21 to D-25)
 
 The dates below are work targets after approval. The school deadline remains unconfirmed. Keep the last verified build usable if the schedule changes.
 
 | Target | Deliverable | Evidence needed |
 | --- | --- | --- |
 | Days 1–2 | Separate the official project, fix feedback errors and expose the core package | Failing examples before fixes, independent review, all existing tests green |
-| Days 3–5 | One Arabic RTL HTML file, switches, seven gates, wiring, digital LED indicators and live circuit truth tables | Open the file from disk in Brave, Helium, Edge and Chrome. Create and edit a new circuit. Test offline with zero outbound requests and compare results with independently derived tables |
+| Days 3–5 | One Arabic RTL HTML file, switches, seven gates, wiring, digital LED indicators and live circuit truth tables. Add selectable workspace styles under D-25 | Open the file from disk in Brave, Helium, Edge and Chrome. Create and edit a new circuit. Test offline with zero outbound requests and compare results with independently derived tables |
 | Days 6–7 | Exercise 1-1, named A4 checklist, USB demonstration and original Arabic explanation | Check a correct and a faulty attempt, print to PDF and capture genuine screenshots and video |
 | Days 8–10 | Exercises 1-2 through 1-7, each in original wording | Check every input combination. Reject shorted supplies, missing connections and unused required parts. Separate worked examples from student attempts |
 | Days 11–14 | Safe save and recovery, shared laptops, Arabic review and a competition candidate | Verify invalid files preserve work, test a school PC, rehearse unplanned circuit changes and document limitations |
 | Days 15–21 | First native milestone. Validate core parity and prototype opening, changing and saving the same small circuit in each native UI | Compare to known answers. Measure startup, input latency and memory. Record unsupported configurations and schedule the remaining platform work from the results |
-| Native release gates | Windows portable and installer EXE, Debian .deb, Arch package and PKGBUILD, signed Android APK | Verify feature parity, RTL, save and reopen across apps, A4 PDF, offline use, install, upgrade, uninstall, signatures and checksums on each target. Release each when verified |
+| Native release gates | Windows portable and installer EXE, Debian .deb, Arch package and PKGBUILD, signed Android APK and signed iOS app | Verify feature parity, RTL, save and reopen across apps, A4 PDF, offline use, install, upgrade, uninstall, signatures and checksums on each target. Release each when verified |
 
 The editor, truth table and checker must run the actual student circuit through `packages/core`. Invalidate results when the assessed circuit changes. Mark digital indicators clearly until validated electrical models are available. Fill row 2 of استمارة قائمة الفحص from the verified attempt and row 5 from measured completion time. Leave discussion confirmation and teacher-only assessments to the teacher. Never award points for starting a timer. Keep the full chapter gate below for the R1 release.
 
@@ -352,7 +353,7 @@ v1.0 is five small releases, one per textbook chapter, each usable in a real lab
 | --- | --- | --- | --- | --- |
 | R0 | private | Walking skeleton: event-driven kernel, gates, console demo | none | none |
 | R1 | v0.1 | Chapter 1, Logic gates: editor, wiring, save and autosave, profiles, projector mode, checklist form, lab report, and the web build (one self-contained HTML file) | 1-1 to 1-7 and question set | gates, SPDT switch, LED, supply, ICs 7400, 7402, 7404, 7408, 7432, 7486 (and 7411 if used), truth-table instrument |
-| R2 | v0.2 | Chapter 2, Logic operations: Boolean tools, tabs, settings, worker thread, accessibility basics, and continued desktop support under D-20 | 2-1 to 2-7 and question set | logic converter (up to 5 variables), Karnaugh map (up to 4) |
+| R2 | v0.2 | Chapter 2, Logic operations: Boolean tools, tabs, settings, worker thread, accessibility basics, and continued desktop support under D-25 | 2-1 to 2-7 and question set | logic converter (up to 5 variables), Karnaugh map (up to 4) |
 | R3 | v0.3 | Chapter 3, Combinational circuits, built from gates as the book builds them | 3-1 to 3-8 and question set | seven-segment display only if the book uses one |
 | R4 | v0.4 | Chapter 4, Flip-flops | 4-1 to 4-4 and question set | flip-flops RS, JK, T, D, master-slave; ICs 7473 and 7476; clock; time-scale; timing diagram |
 | R5 | v1.0 | Chapter 5, Counters and registers, built from flip-flops; documentation complete | 5-1 to 5-6 and question set | none; the Definition of Done (Section 13) |
@@ -416,7 +417,7 @@ Talk to the human in short, plain, friendly language, with one clear next step. 
 - The budgets in Section 15 are met on the school hardware in §18.1 and on the hardest case; the no-network test passes.
 - Arabic is complete and the RTL visual review passed; English is in sync.
 - Documentation exists in Arabic: the one-page quick-start, the teacher guide, and in-app help for every chapter.
-- The portable build and the installer are built by CI with `CHECKSUMS.txt`; the human has run them on clean Windows 10 and Windows 11 machines. Each Linux package and the Android APK also pass the native release gates in §11 on their targets.
+- The portable build and the installer are built by CI with `CHECKSUMS.txt`; the human has run them on clean Windows 10 and Windows 11 machines. Each Linux package, the Android APK and the iOS app also pass the native release gates in §11 on their targets.
 - `THIRD_PARTY_NOTICES.md` is complete and every licence is permissive; nothing comes from the old app or the textbook beyond facts and page references.
 - No TODO or FIXME remains in shipped code without a matching entry in `docs/BACKLOG.md`.
 - At least one teacher has used it with a class and signed off.
@@ -984,7 +985,7 @@ Writer sessions are for data and words: exercise cards, glossary, IC records, qu
 
 ### 29.10 Platform decision (resolved)
 
-D-20 replaces the old desktop wrapper proposal. The web build comes first and remains a permanent release. Native Windows, Debian, Arch Linux and Android applications follow §5. Keep Arabic complete and mark English drafts for review (Law 9).
+D-25 defines the shared local editor for native Windows, Debian, Arch Linux, Android and iOS hosts. The standalone HTML remains permanent. Keep Arabic complete and mark English drafts for review (Law 9).
 
 ## 30. The team: three humans, many agents
 
@@ -995,7 +996,7 @@ DAIRA has three human contributors. This section keeps three people and their ag
 - **Fajer Abedalnabie (فجر عبدالنبي):** creator and project lead; product owner; the voice of the teachers and the textbook; reviews everything a user sees (interface, Arabic text, printed forms); owns the web front end.
 - **Ali Adnan** (computer science, ‘wyrm’): reviews algorithms and tests (kernel, logic converter, Karnaugh-map code, grading, CI).
 - **Ali Hanni** (computer engineering, ‘mighty Ali’): the hardware truth. Verifies every pinout, function table, and LED or supply calculation in `docs/FACTS.md` and `data/ics` against the datasheet.
-- **Lanes:** A engine and tools (`packages/core`, `tools`); B interface and web build (`packages/ui`, `apps/web`); C data and fidelity (`data`, `docs/FIDELITY.md`); D packaging and platform releases (D-20). Each lane has a human owner. Use lane-owner review or the D-18 independent review route in §30.3. Respect any required GitHub approvals.
+- **Lanes:** A engine and tools (`packages/core`, `tools`); B interface and web build (`packages/ui`, `apps/web`); C data and fidelity (`data`, `docs/FIDELITY.md`); D packaging and platform releases (D-25). Each lane has a human owner. Use lane-owner review or the D-18 independent review route in §30.3. Respect any required GitHub approvals.
 
 ### 30.2 Claiming work
 
