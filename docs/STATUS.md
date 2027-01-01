@@ -1,7 +1,7 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** R1 workspace preview through PR #34. Open `dist/DAIRA.html` from disk. [Controls, file audit and native plan](FEATURES.md).
+**State:** R1 editor preview with selectable drawings and panels. Open `dist/DAIRA.html` from disk. [Controls, file audit and native plan](FEATURES.md).
 **Last updated:** 2027-01-01
 
 ## Baseline
@@ -34,11 +34,11 @@
 - [x] T-0017 (#18) compiled pin connections into kernel nets and resolved shared outputs. Independent review caught the agreeing-driver case. [CI](https://github.com/xgae/daira/actions/runs/52965136518).
 - [x] T-0018 (#19) generated truth rows for up to eight selected switches and multiple indicators. The student's switch positions are preserved. [CI](https://github.com/xgae/daira/actions/runs/52965593803).
 - [x] T-0019 (#20) packaged the engineering report. Last verified code `b5d2eaa`. Local and [merged CI](https://github.com/xgae/daira/actions/runs/52966352911) passed 180 Vitest, 2 Node package and 2 offline tests.
-
 - [x] T-0020 to T-0021 (#21–22) recorded Day 3 and moved three teacher reviews to the classroom release gate under D-23. Day 4 began with 184 tests passing at `f731d5d`.
 - [x] T-0022 to T-0025 (#23–26) added an Arabic and English editor, circuit history, wiring, seven gate types, digital indicators and automatic tables using the real worker. [CI](https://github.com/xgae/daira/actions/runs/52992727563).
 - [x] T-0026 (#27) fixed selected wire ends, overlapping gate input lanes and cropped return wires. `npm run check` passed 205 tests locally. [Merged CI at 0285515](https://github.com/xgae/daira/actions/runs/52993551083) passed. [Browser results](FEATURES.md#editor-test-evidence).
-- [x] T-0028 to T-0033 (#29–34) added independent themes, shapes, Studio, Focus, bilingual commands, signal traces and native staging. Baseline at `053fb0c` passed 205 tests. `npm run check` now passes 217. [Merged build 683d4cd](https://github.com/xgae/daira/actions/runs/53065653731). [Brave and Chrome checks](FEATURES.md#workspace-test-evidence).
+- [x] T-0028 to T-0033 (#29–34) added independent themes, shapes, Studio, Focus, bilingual commands, signal traces and native staging. Baseline at `053fb0c` passed 205 tests. `npm run check` passed 217. [Merged build 683d4cd](https://github.com/xgae/daira/actions/runs/53065653731). [Brave and Chrome checks](FEATURES.md#workspace-test-evidence).
+- [x] T-0035 to T-0040 (#36–41) added seven drawings, six panel designs, a live seven-gate board and repeatable browser checks. Tests increased from 217 at `387cc5b` to 225 at [4839e80](https://github.com/xgae/daira/actions/runs/53189365432). [Brave and Chrome evidence](FEATURES.md#circuit-drawing-test-evidence).
 
 ## In progress
 - Preview only. Closing or refreshing loses edits. Table generation requires a complete combinational circuit with one to eight switches and at least one indicator.
