@@ -22,6 +22,17 @@
   <a href="docs/STATUS.md">Project status</a>
 </p>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/arabic.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/english.png">
+  <img src="docs/brand/arabic.png" width="100%" alt="DAIRA half adder with A on and B off. The sum is 1, carry is 0, and the third truth-table row is highlighted.">
+</picture>
+
+<p align="center">
+  <a href="docs/brand/arabic.png">العربية · بوابات ملوّنة</a> &nbsp; / &nbsp;
+  <a href="docs/brand/english.png">English · Drawing paper</a>
+</p>
+
 <a id="first-circuit"></a>
 
 ## ماذا يحدث عندما يعمل المفتاحان معًا؟
