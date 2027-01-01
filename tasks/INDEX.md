@@ -42,7 +42,7 @@
 | T-0037 | Selectable workspace panel designs | Fajer | merged via PR #38 | `agent/T-0037-panel-designs` |
 | T-0038 | Live seven-gate comparison board | Fajer | merged via PR #39 | `agent/T-0038-gate-board` |
 | T-0039 | Readable labels at classroom zoom | Fajer | merged via PR #40 | `agent/T-0039-school-zoom` |
-| T-0040 | Repeatable offline appearance checks | Fajer | in progress | `agent/T-0040-visual-review` |
+| T-0040 | Repeatable offline appearance checks | Fajer | locally verified | `agent/T-0040-visual-review` |
 
 ## R1 competition sequence
 
