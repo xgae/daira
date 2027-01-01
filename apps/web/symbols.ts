@@ -41,21 +41,39 @@ export function stars(c: Context, w: number, h: number) {
   }
 }
 
+// Give thin wires a pixel at classroom zoom without joining neighbouring traces.
+export function wireWidth(v: Level|undefined, style: Drawing, zoom: number) {
+  const scale = Math.max(style==='logic' ? .85 : .63, Math.min(1.55,.51/zoom));
+  return (v ? signals[v].width : 2)*scale;
+}
+
+// Two round caps extend into each gap by one combined stroke width.
+export function wireDash(v: Level|undefined, width: number, zoom: number) {
+  if (!v || !signals[v].dash.length) return [];
+  const unit = Math.max(1,.6/zoom);
+  return signals[v].dash.map((length,i)=>i%2 ? Math.max(length,width+1.5/zoom) : length*unit);
+}
+
 export function symbol(c: Context, part: Part, v: Level|undefined, style: Drawing, p: Palette,
-  outline: (kind:string)=>{path:string; base:string; invert:boolean}) {
+  outline: (kind:string)=>{path:string; base:string; invert:boolean}, zoom=1) {
   const {kind,id}=part;
+  const compact = zoom<.75;
+  const minimum = Math.min(27,10.2/zoom);
+  const stroke = (w:number)=>Math.max(w,Math.min(3,1/zoom));
   const tone=p[v??'muted'], bit=v ? signals[v].badge : '·';
   const line=(d: string, color=p.muted, width=1.55, fill?: string)=>{
     const shape=new Path2D(d);
     if (fill) { c.fillStyle=fill; c.fill(shape); }
-    c.lineWidth=width; c.strokeStyle=color; c.stroke(shape);
+    c.lineWidth=stroke(width); c.strokeStyle=color; c.stroke(shape);
   };
   const dot=(x:number,y:number,r:number,col:string,fill=p.canvas)=>{
     c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=fill; c.fill();
-    c.strokeStyle=col; c.lineWidth=1.7; c.stroke();
+    c.strokeStyle=col; c.lineWidth=stroke(1.7); c.stroke();
   };
-  const text=(s:string,x:number,y:number,size=14,col=p.muted)=>{
-    c.fillStyle=col; c.font='500 '+size+'px "Segoe UI",sans-serif'; c.fillText(s,x,y);
+  const text=(s:string,x:number,y:number,size=14,col=p.muted,limit=112)=>{
+    const px=Math.max(size,minimum);
+    c.fillStyle=col; c.font='500 '+px+'px "Segoe UI",sans-serif';
+    c.fillText(s,x,y,limit);
   };
   if (kind==='SWITCH' || kind==='LED') {
     const source=kind==='SWITCH';
@@ -63,12 +81,12 @@ export function symbol(c: Context, part: Part, v: Level|undefined, style: Drawin
     if (style==='logic') {
       line(source?'M20 0H60':'M-60 0H-20',tone,2);
       dot(0,0,20,tone,tone+'24'); text(mark,0,0,22,tone);
-      text(id,source?-35:0,source?0:36,17,p.ink);
+      text(id,source?(compact?-45:-35):0,source?0:39,17,p.ink,source?44:100);
     } else if (source) {
       const tip=lever(part.value);
       line('M-21 0L'+tip.x+' '+tip.y+'M21 0H60',tone,1.9);
       dot(-21,0,4.5,tone); dot(21,0,4.5,tone);
-      text(id,0,-37); text(mark,0,22,16,tone);
+      text(id,0,compact?-43:-37); text(mark,0,compact?30:22,16,tone);
     } else {
       if (indicator(v)) {
         const light=c.createRadialGradient(0,0,0,0,0,34);
@@ -78,7 +96,7 @@ export function symbol(c: Context, part: Part, v: Level|undefined, style: Drawin
       line('M-60 0H-13',tone);
       line('M-13 -13L13 0L-13 13ZM13 -13V13',indicator(v)?p.ink:p.muted);
       line('M-5 -17L2 -30M-4 -27L2 -30V-24M5 -14L12 -27M6 -24L12 -27V-21',indicator(v)?tone:p.muted);
-      text(id,0,33); text(mark,32,-15,15,tone);
+      text(id,0,compact?39:33); text(mark,compact?41:32,-15,15,tone);
     }
     return;
   }
@@ -95,6 +113,8 @@ export function symbol(c: Context, part: Part, v: Level|undefined, style: Drawin
     if (art.invert) dot(34,0,5.5,shade);
     text(kind,0,-49,15,shade); text(id,0,49,13);
   } else if (style==='etched') {
+    c.save();
+    if (compact) c.scale(1,.78);
     line('M-39 -23L0 -42L39 -23V23L0 42L-39 23Z',p.muted,1,p.canvas);
     line('M-39 13L0 32L39 13M0 32V42M-39 18L0 37L39 18',p.muted,1);
     line('M-39 -23L0 -4L39 -23L0 -42Z',p.muted,1.5,'#23164e');
@@ -103,12 +123,13 @@ export function symbol(c: Context, part: Part, v: Level|undefined, style: Drawin
       const x=6+i*6, y=33-i*3;
       line('M'+x+' '+y+'v9l6 3M-'+x+' '+y+'v9l-6 3',p.muted,1.3);
     }
+    c.restore();
     if (art.invert) dot(44,0,5,p.muted);
-    text(kind,0,10,14,p.ink); text(id,0,-22,13,p.ink);
+    text(kind,0,compact?51:10,14,p.ink,compact?112:68); text(id,0,compact?-17:-22,13,p.ink,56);
   } else {
     line('M-25 -38H25V38H-25Z',p.muted,1.6,p.canvas);
     if (art.invert) dot(31,0,6,p.muted);
-    text(art.mark,0,-18,16,p.ink); text(id,0,18,13);
+    text(art.mark,0,-18,16,p.ink,44); text(id,0,18,13,p.muted,44);
     text(kind,0,-51,12);
   }
 }
