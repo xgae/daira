@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Board, example, measure } from '../apps/web/dist/board.js';
-import { labels, layout, instrument, palette } from '../apps/web/dist/panel.js';
+import { commands, commandList, labels, layout, instrument, palette } from '../apps/web/dist/panel.js';
 
 test('labels come in pairs, Arabic and English searches use the same library', () => {
   for (const [id, pair] of Object.entries(labels)) {
@@ -73,4 +73,29 @@ test('last 16 rows of an eight switch sweep keep equal slots and sparse labels',
   const ticks = html.split('class="ticks"')[1].split('</div>')[0];
   assert.equal(ticks.match(/<span>/g).length,16);
   assert.deepEqual(ticks.match(/\d+/g),['241','245','249','253']);
+});
+
+test('command search uses both languages and every profile control has an accessible name', () => {
+  for (const lang of [0,1]) {
+    assert.match(commandList(lang,'عاكس'),/data-kind="NOT"/);
+    assert.match(commandList(lang,'zorxyz'),new RegExp(labels.none[lang]));
+    assert.match(commandList(lang,'حذف'),/data-command="remove"/);
+    assert.match(commandList(lang,'fit'),/data-command="fit"/);
+    assert.doesNotMatch(commandList(lang,'<img>'),/<img>/);
+    for (const html of [layout(lang),commands(lang)]) {
+      assert.equal((html.match(/data-theme-choice=/g)??[]).length,4);
+      assert.equal((html.match(/data-shape-choice=/g)??[]).length,3);
+      assert.equal((html.match(/data-(?:theme|shape)-choice="[^"]+" title="[^"]+" aria-label="[^"]+"/g)??[]).length,7);
+    }
+    assert.match(commands(lang),/Ctrl\+K/);
+    assert.match(commands(lang),/<dialog/);
+  }
+});
+
+test('exact gate name wins over command and gate substrings in both languages', () => {
+  for (const [q,kind] of [['و','AND'],['OR','OR'],['عاكس','NOT'],['XNOR','XNOR']]) {
+    for (const lang of [0,1]) {
+      assert.equal(commandList(lang,q).match(/<button data-[a-z]+="([^"]+)"/)?.[1],kind);
+    }
+  }
 });
