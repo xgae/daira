@@ -185,3 +185,54 @@ test('every drawing renders real high, low, paused and disconnected indicators',
     assert.deepEqual(render(measure(b.sheet)),['Z','1'],style);
   }
 });
+
+test('fitting seven gates in a 390-pixel pane keeps wire weights and labels readable', async t => {
+  const { symbol, surface, drawings, wireWidth } = await import('../apps/web/dist/symbols.js');
+  const { outline } = await import('../apps/web/dist/paint.js');
+  const { gateSheet } = await import('../apps/web/dist/panel.js');
+  const sheet=gateSheet(), {k}=fit(sheet,780,390);
+  assert.equal(k,.375);
+  const labels=[];
+  const context={
+    arc(){},beginPath(){},fill(){},fillRect(){},stroke(){},save(){},restore(){},translate(){},scale(){},
+    createRadialGradient(){return {addColorStop(){}};},
+    fillText(s,x,y){ labels.push({s,size:Number(this.font.match(/([.0-9]+)px/)[1]),x,y}); },
+  };
+  const old=Object.getOwnPropertyDescriptor(globalThis,'Path2D');
+  Object.defineProperty(globalThis,'Path2D',{value:class {},configurable:true});
+  t.after(()=>{if(old) Object.defineProperty(globalThis,'Path2D',old); else delete globalThis.Path2D;});
+  for (const style of drawings) {
+    for (const part of sheet.parts) {
+      labels.length=0;
+      symbol(context,part,'low',style,surface(style),outline,k);
+      const targets=part.kind==='SWITCH' ? [part.id,String(part.value)] :
+        part.kind==='LED' ? [part.id,'0'] : [part.kind];
+      for (const s of targets) {
+        const label=labels.find(l=>l.s===s);
+        assert.ok(label && label.size*k>=10, style+' '+s);
+        assert.ok(Math.abs(label.y)+label.size/2<=65,style+' '+s);
+      }
+    }
+    assert.ok(wireWidth('low',style,k)*k>=1);
+    assert.ok(wireWidth('high',style,k)*k>=1.6);
+    for (const scale of [.1,.25,k,.6,1,1.4,3]) {
+      assert.ok(wireWidth('high',style,scale)>wireWidth('low',style,scale));
+      assert.ok(wireWidth('conflict',style,scale)>wireWidth('unknown',style,scale));
+    }
+  }
+  labels.length=0;
+  symbol(context,sheet.parts[0],'high','schematic',surface('schematic'),outline,1.4);
+  assert.equal(labels.find(l=>l.s==='A').size,14);
+});
+
+test('round stroke ends leave open gaps on dashed, dotted and dash-dot wires', async () => {
+  const { wireDash, wireWidth, drawings } = await import('../apps/web/dist/symbols.js');
+  for (const drawing of drawings) for (const zoom of [.25,.375,.65,1,1.4,3]) {
+    for (const [state,n] of [['unknown',2],['floating',2],['conflict',4],['high',0],['low',0]]) {
+      const width=wireWidth(state,drawing,zoom), dash=wireDash(state,width,zoom);
+      assert.equal(dash.length,n);
+      for (let i=1;i<n;i+=2) assert.ok((dash[i]-width)*zoom>=1.25,drawing+' '+state);
+      if (n===4) assert.ok((dash[0]-dash[2])*zoom>=2);
+    }
+  }
+});
