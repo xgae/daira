@@ -78,3 +78,11 @@ Fajer requested “no heavy new libraries” and delegated current layout decisi
 For the first competition editor, use native HTML controls with strict TypeScript instead of adding React for this small panel set.
 Keep the Canvas 2D schematic, worker isolation and offline file from §5. No new runtime dependency or external assets.
 Reassess React when the larger instrument and dialog set needs it. This limited exception to §5 D-02 does not change native targets.
+
+### D-25 — One editor in native hosts (2027-01-01)
+
+Fajer requested “the UI/theme system can ship inside native wrappers” and “native installs for iOS, Android, Linux, and Windows”.
+This replaces D-20's wrapper prohibition and proposed second engine. Use native install projects with OS controls for integration and bundle the exact offline editor, including its worker, for all four systems. Keep the standalone HTML.
+Fajer requested “Do NOT break existing Vitest suites or couple simulation ticks to UI themes/layouts.” Advance the appearance subset of E11 to R1 before the next exercise.
+Independently select data-theme (lab-bench, midnight-navy, phosphor, daylight-classroom), data-layout (studio or focus) and control shape. Preferences never enter circuit documents or worker messages.
+Only the 14 local crops inform the design. Keep signals, contrast and right-to-left accessibility above decorative effects. Host support remains unverified until packaged and tested on each platform.
