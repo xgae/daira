@@ -36,7 +36,8 @@
 | T-0031 | Docked Studio and selectable visual profiles | Fajer | merged via PR #32 | `agent/T-0031-studio` |
 | T-0032 | Full canvas and floating command palette | Fajer | merged via PR #33 | `agent/T-0032-focus` |
 | T-0033 | Native asset configuration and preflight | Fajer | merged via PR #34 | `agent/T-0033-host-contract` |
-| T-0034 | Workspace guide and platform audit | Fajer | locally verified | `agent/T-0034-profile-notes` |
+| T-0034 | Workspace guide and platform audit | Fajer | merged via PR #35 | `agent/T-0034-profile-notes` |
+| T-0035 | Schematic contacts, diodes and gate drawings | Fajer | in progress | `agent/T-0035-circuit-art` |
 
 ## R1 competition sequence
 
