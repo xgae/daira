@@ -1,6 +1,6 @@
-import { drawings, type Drawing } from './symbols.js';
+import { drawings } from './symbols.js';
 import { preferences, tokens } from './workspace.js';
-import { displayProfile } from './studio.js';
+import { displayProfile, frames } from './studio.js';
 import { Board, example, measure, snap, type Sheet, type Reading, type Kind, type Point, type Pin } from './board.js';
 import { paint, fit, hit, zoom, world, type Hit, type Pick } from './paint.js';
 import { commands, commandList, layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
@@ -13,11 +13,10 @@ if (typeof document === 'undefined') {
   openEditor(document.currentScript!.textContent!);
 }
 
-function drawingPreferences(access: () => import('./workspace.js').ProfileStorage) {
-  const key='daira.drawing.v1';
-  let value: Drawing = 'schematic';
+function appearanceChoice<T extends string>(options: readonly T[], initial: T, key: string, access: () => import('./workspace.js').ProfileStorage) {
+  let value = initial;
   let error: 'memory'|'invalid'|undefined;
-  const valid=(s:string):s is Drawing=>drawings.some(k=>k===s);
+  const valid=(s:string):s is T=>options.some(k=>k===s);
   try {
     const stored=access().getItem(key);
     if (stored!==null) {
@@ -41,7 +40,8 @@ function openEditor(script: string) {
   const board = new Board(example());
   const storage = () => window.localStorage;
   const prefs = preferences(storage);
-  const art = drawingPreferences(storage);
+  const art = appearanceChoice(drawings,'schematic','daira.drawing.v1',storage);
+  const panels = appearanceChoice(frames,'glass','daira.frame.v1',storage);
   const el = (id: string) => document.getElementById(id)!;
   const btn = (id: string) => el(id) as HTMLButtonElement;
   const t = (id: Label) => labels[id][lang];
@@ -202,18 +202,30 @@ function openEditor(script: string) {
       parent.insertBefore(el('dock'),parent.querySelector(mode==='focus'?'.zooms':'.profiles'));
       el('mode').querySelector('span')!.textContent=t(mode==='focus'?'studio':'focus');
       if (prefs.value.layout !== mode) prefs.set('layout',mode);
-      displayProfile(prefs.value,art.error ?? prefs.status,lang);
+      displayProfile(prefs.value,panels.error ?? art.error ?? prefs.status,lang);
       draw();
     }
     const picker=el('drawing') as HTMLSelectElement;
+    const menus=document.querySelectorAll<HTMLSelectElement>('[data-frame-choice]');
     function showArt() {
+      root.dataset.frame=panels.value;
+      menus.forEach(menu=>{menu.value=panels.value;});
       picker.value=art.value;
       root.dataset.drawing=art.value;
     }
+    menus.forEach(menu=>{
+      menu.onchange=()=>{
+        panels.choose(menu.value);
+        el('list').innerHTML=palette(lang,panels.value==='rail' ? '' : search.value);
+        showArt();
+        displayProfile(prefs.value,panels.error ?? art.error ?? prefs.status,lang);
+        refresh();
+      };
+    });
     picker.onchange=()=>{
       art.choose(picker.value);
       showArt();
-      displayProfile(prefs.value,art.error ?? prefs.status,lang);
+      displayProfile(prefs.value,panels.error ?? art.error ?? prefs.status,lang);
       draw();
     };
     showArt();
@@ -267,7 +279,7 @@ function openEditor(script: string) {
         const {themeChoice,shapeChoice} = b.dataset;
         if (themeChoice) prefs.set('theme',themeChoice);
         if (shapeChoice) prefs.set('shape',shapeChoice);
-        displayProfile(prefs.value,art.error ?? prefs.status,lang);
+        displayProfile(prefs.value,panels.error ?? art.error ?? prefs.status,lang);
         draw();
       };
     });
