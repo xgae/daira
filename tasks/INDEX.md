@@ -40,7 +40,8 @@
 | T-0035 | Schematic contacts, diodes and gate drawings | Fajer | merged via PR #36 | `agent/T-0035-circuit-art` |
 | T-0036 | Independent circuit drawing picker | Fajer | merged via PR #37 | `agent/T-0036-drawing-picker` |
 | T-0037 | Selectable workspace panel designs | Fajer | merged via PR #38 | `agent/T-0037-panel-designs` |
-| T-0038 | Live seven-gate comparison board | Fajer | locally verified | `agent/T-0038-gate-board` |
+| T-0038 | Live seven-gate comparison board | Fajer | merged via PR #39 | `agent/T-0038-gate-board` |
+| T-0039 | Readable labels at classroom zoom | Fajer | in progress | `agent/T-0039-school-zoom` |
 
 ## R1 competition sequence
 
