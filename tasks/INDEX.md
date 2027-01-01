@@ -33,7 +33,8 @@
 | T-0028 | Shared editor and native host requirements | Fajer | merged via PR #29 | `agent/T-0028-workspace-rules` |
 | T-0029 | Appearance preferences and signal meanings | Fajer | merged via PR #30 | `agent/T-0029-workspace-contract` |
 | T-0030 | Theme-aware symbols and signal scope | Fajer | merged via PR #31 | `agent/T-0030-schematic` |
-| T-0031 | Docked Studio and selectable visual profiles | Fajer | locally verified | `agent/T-0031-studio` |
+| T-0031 | Docked Studio and selectable visual profiles | Fajer | merged via PR #32 | `agent/T-0031-studio` |
+| T-0032 | Full canvas and floating command palette | Fajer | in progress | `agent/T-0032-focus` |
 
 ## R1 competition sequence
 
