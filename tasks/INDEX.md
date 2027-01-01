@@ -31,7 +31,7 @@
 | T-0026 | Readable pin connections and editing feedback | Fajer | merged via PR #27 | `agent/T-0026-selection-polish` |
 | T-0027 | Day 4 editor checks and release notes | Fajer | merged via PR #28 | `agent/T-0027-editor-evidence` |
 | T-0028 | Shared editor and native host requirements | Fajer | merged via PR #29 | `agent/T-0028-workspace-rules` |
-| T-0029 | Appearance preferences and signal meanings | Fajer | in progress | `agent/T-0029-workspace-contract` |
+| T-0029 | Appearance preferences and signal meanings | Fajer | locally verified | `agent/T-0029-workspace-contract` |
 
 ## R1 competition sequence
 
