@@ -206,10 +206,11 @@ test('real editor callbacks never restart or message the worker for appearance c
     ...['square','soft','round'].map(shapeChoice=>({dataset:{shapeChoice}})),
   ];
   for (const button of choices) button.setAttribute=(key,value)=>{button[key]=value;};
+  const frames=[element('toolbar'),element('palette')];
   const document = {
     currentScript:{textContent:code}, documentElement:element('root'), body:element('body'),
     getElementById:element, querySelector:element, createTextNode:String,
-    querySelectorAll:q=>q==='.profiles button'?choices:[],
+    querySelectorAll:q=>q==='.profiles button'?choices:q==='[data-frame-choice]'?frames:[],
   };
   const store=new Map([['daira.drawing.v1','etched']]);
   const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
@@ -234,6 +235,21 @@ test('real editor callbacks never restart or message the worker for appearance c
       if (shapeChoice) assert.equal(root.shape,shapeChoice);
     }
   }
+  assert.equal(root.frame,'glass');
+  element('search').value='zzz';
+  element('search').oninput();
+  assert.doesNotMatch(element('list').innerHTML,/data-kind=/);
+  for(const panel of ['rail','sidebar','terminal','gauges','plain','glass']) {
+    frames[0].value=panel;
+    frames[0].onchange();
+    assert.equal(root.frame,panel);
+    assert.equal((element('list').innerHTML.match(/data-kind=/g)??[]).length,panel==='rail'?9:0);
+    assert.equal(element('search').value,'zzz');
+    assert.equal(frames[1].value,panel);
+    assert.equal(root.drawing,'etched');
+    assert.equal(root.theme,'daylight-classroom');
+    assert.equal(events.length,2);
+  }
   const drawing=element('drawing');
   for (const name of ['logic','phosphor','traces','graphite','etched','paper','schematic']) {
     drawing.value=name;
@@ -254,7 +270,12 @@ test('real editor callbacks never restart or message the worker for appearance c
   drawing.onchange();
   assert.equal(root.drawing,'logic');
   assert.equal(store.get('daira.drawing.v1'),'logic');
-  assert.deepEqual([...store.keys()].sort(),['daira.appearance.v1','daira.drawing.v1']);
+  assert.deepEqual([...store.keys()].sort(),['daira.appearance.v1','daira.drawing.v1','daira.frame.v1']);
+  assert.equal(store.get('daira.frame.v1'),'glass');
+  frames[1].value='rail';
+  frames[1].onchange();
+  assert.equal(frames[0].value,'rail');
+  assert.equal(store.get('daira.frame.v1'),'rail');
   element('mode').onclick();
   assert.equal(events.length,3);
   for (const name of ['paper','schematic','traces','phosphor','logic','graphite','etched']) {
