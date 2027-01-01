@@ -3,7 +3,7 @@ import { preferences, tokens } from './workspace.js';
 import { displayProfile, frames } from './studio.js';
 import { Board, example, measure, snap, type Sheet, type Reading, type Kind, type Point, type Pin } from './board.js';
 import { paint, fit, hit, zoom, world, type Hit, type Pick } from './paint.js';
-import { commands, commandList, layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
+import { commands, commandList, gateSheet, layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
 
 if (typeof document === 'undefined') {
   self.onmessage = ({data}: MessageEvent<{ id: number; sheet: Sheet }>) => {
@@ -272,6 +272,7 @@ function openEditor(script: string) {
         if (btn('inspect').offsetWidth) btn('inspect').click();
         else { el('data').tabIndex=-1; el('data').focus(); }
       }
+      else if (command==='demo'||command==='compare') loadExample(command);
       else if (command) btn(command==='play'?'pause':command).click();
     };
     document.querySelectorAll<HTMLButtonElement>('.profiles button').forEach(b => {
@@ -296,7 +297,12 @@ function openEditor(script: string) {
     el('cancel').onclick = () => { reset(); refresh(); };
     el('language').onclick = () => { lang = lang ? 0 : 1; mount(); readings(); };
     el('clear').onclick = () => { board.clear(); changed(); reframe(); };
-    el('demo').onclick = () => { board.clear(example()); changed(); reframe(); };
+    function loadExample(id:string) {
+      board.clear(id==='compare' ? gateSheet() : example());
+      changed(); reframe();
+    }
+    const examples=el('examples') as HTMLSelectElement;
+    examples.onchange = () => { loadExample(examples.value); examples.value=''; canvas.focus(); };
     el('pause').onclick = () => { paused = !paused; reset(); simulate(); };
     el('zoomIn').onclick = () => magnify(1.2);
     el('zoomOut').onclick = () => magnify(1/1.2);

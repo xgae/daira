@@ -1,4 +1,4 @@
-import { drawings } from './symbols.js';
+import { drawings, gateArt } from './symbols.js';
 import { styles, profileBar } from './studio.js';
 import { conflicts, level, signals } from './workspace.js';
 import { outline } from './paint.js';
@@ -15,6 +15,7 @@ export const labels = {
   SWITCH:['مفتاح','Switch'], LED:['مؤشر رقمي','Digital LED'],
   NOT:['عاكس','Inverter'], AND:['و','And'], OR:['أو','Or'], XOR:['أو الحصرية','Exclusive or'],
   NAND:['نفي و','Not and'], NOR:['نفي أو','Not or'], XNOR:['التكافؤ','Equivalence'],
+  examples:['أمثلة','Examples'], compare:['البوابات السبع','Seven gates'],
   clear:['دائرة جديدة','New circuit'], demo:['نصف جامع','Half adder'], remove:['حذف','Delete'],
   undo:['تراجع','Undo'], redo:['إعادة','Redo'], fit:['احتواء','Fit'], pause:['إيقاف مؤقت','Pause'],
   play:['تشغيل','Run'], paused:['المحاكاة متوقفة مؤقتًا','Simulation paused'],
@@ -49,11 +50,45 @@ const icons = {
 };
 
 function symbol(k: Kind) {
-  const o = outline(k);
-  const body = k === 'SWITCH' ? '<rect x="-38" y="-21" width="76" height="42" rx="21"/><circle cx="16" r="11"/>' :
-    k === 'LED' ? '<circle r="27"/><path d="M-36 -29l-8 -9M0 -39v-8M36 -29l8 -9"/>' :
-      `<path d="M-54 -18H-27M-54 18H-27M35 0H54"/><path fill="var(--panel)" d="${o.path}"/>${o.invert ? '<circle cx="41" r="6" fill="var(--panel)"/>' : ''}`;
-  return `<svg class="symbol" aria-hidden="true" viewBox="-56 -48 112 96">${k === 'NOT' ? '<path d="M-54 0H-32M35 0H54"/><path d="'+o.path+'"/><circle cx="34" r="6"/>' : body}</svg>`;
+  const svg = (name:string, body:string, ink?:string) =>
+    `<svg class="symbol ${name}" aria-hidden="true" viewBox="-56 -48 112 96"${ink?' style="--gate:'+ink+'"':''}>${body}</svg>`;
+  if (k==='SWITCH'||k==='LED') {
+    const source = k==='SWITCH';
+    return svg('block',source
+      ? '<path d="M-49 7H-28M-21 5L19 -21M28 7H49"/><circle cx="-23" cy="7" r="6"/><circle cx="23" cy="7" r="6"/>'
+      : '<path d="M-52 7H-24V-17L22 7L-24 31V7M22 -17V31M22 7H52M-5 -18L5 -37M-5 -31L5 -37V-25M16 -15L26 -34M16 -28L26 -34V-22"/>')+
+      svg('curve',`<circle r="32"/><path d="${source?'M32 0H54':'M-54 0H-32'}"/>`);
+  }
+  const o=outline(k), art=gateArt(k,2);
+  const input=k==='NOT' ? 'M-54 0H-26' : 'M-54 -18H-26M-54 18H-26';
+  const bubble=(cx:number)=>art.invert ? `<circle cx="${cx}" r="6" fill="var(--panel)"/>` : '';
+  const mark=`<text direction="ltr" x="0" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="34" font-weight="bold">${safe(art.mark)}</text>`;
+  return svg('block',`<path d="${input}M26 0H54M-26 -36H26V36H-26Z"/>${bubble(32)}${mark}`)+
+    svg('curve',`<path d="${input}M27 0H54"/><path fill="var(--panel)" d="${o.path}"/>${bubble(k==='NOT'?34:41)}`,art.ink)+
+    svg('chip',`<path d="${input}M33 0H54"/><path fill="var(--panel)" d="M-34 -19L0 -38L34 -19V19L0 38L-34 19ZM-34 -19L0 0L34 -19M0 0V38"/>${bubble(40)}`);
+}
+
+// An editable comparison board. Inputs and positions only, the worker computes every reading.
+export function gateSheet(): Sheet {
+  const sheet: Sheet = {
+    parts:[
+      {id:'A',kind:'SWITCH',value:1,x:-420,y:-70},
+      {id:'B',kind:'SWITCH',value:0,x:-420,y:70},
+    ],
+    wires:[],
+  };
+  const connect = (source: string, target: string, pin: 'A'|'B') => {
+    sheet.wires.push({from:{componentId:source,pin:'Y'},to:{componentId:target,pin}});
+  };
+  const kinds = ['NOT','AND','NAND','OR','NOR','XOR','XNOR'] as const;
+  for (const [i,kind] of kinds.entries()) {
+    const y = (i-3)*140, id = 'U'+(i+1), led = 'Q'+(i+1);
+    sheet.parts.push({id,kind,x:40,y},{id:led,kind:'LED',x:320,y});
+    connect('A',id,'A');
+    if (kind!=='NOT') connect('B',id,'B');
+    connect(id,led,'A');
+  }
+  return sheet;
 }
 
 export function palette(lang: Lang, term: string, exact?: Kind) {
@@ -123,7 +158,11 @@ export function layout(lang: Lang) {
   return `<style>${styles}</style><header>
     <div class="brand">${glyph('M17 4A9 9 0 1 0 21 12L16 8M21 12H11M11 12a2 2 0 1 0-4 0a2 2 0 1 0 4 0')}
       <b>${t('brand')}</b><span>${t('title')}</span></div>
-    <button id="clear">${glyph(icons.clear)}${t('clear')}</button><button id="demo">${t('demo')}</button>
+    <button id="clear">${glyph(icons.clear)}${t('clear')}</button>
+    <select id="examples" aria-label="${t('examples')}">
+      <option value="" disabled selected>${t('examples')}</option>
+      <option value="demo">${t('demo')}</option><option value="compare">${t('compare')}</option>
+    </select>
     <div class="tools" dir="ltr">${button('undo')}${button('redo')}${button('remove')}</div>
     ${profileBar(lang)}<button id="language" title="${t('language')}">${lang?'العربية':'EN'}</button>
     <button id="pause">${t('pause')}</button></header>
@@ -148,7 +187,7 @@ export function commandList(lang: Lang, term: string, paused = false) {
     .find(k=>[k,...labels[k]].some(name=>name.toLowerCase()===q));
   if (exact) return palette(lang,exact,exact);
   const actions = (['studio','focus','results',paused?'play':'pause','fit','zoomIn','zoomOut',
-    'undo','redo','remove','language','demo','clear'] as const)
+    'undo','redo','remove','language','demo','compare','clear'] as const)
     .filter(k => (k+' '+labels[k].join(' ')).toLowerCase().includes(q))
     .map(k => `<button data-command="${k}">${labels[k][lang]}</button>`).join('');
   const parts = palette(lang,term);
@@ -174,6 +213,18 @@ export function commands(lang: Lang) {
 }
 
 const compact = `
+#examples{font:inherit;padding:7px;cursor:pointer;max-inline-size:122px}
+@media(max-width:1050px){#examples{display:none}}
+.symbol:is(.chip,.curve),[data-drawing=logic] .symbol.block,
+:is([data-drawing=etched],[data-drawing=phosphor]) .block:has(~ .chip){display:none}
+[data-drawing=logic] .symbol.curve,[data-drawing=phosphor] .symbol.curve:has(~ .chip),[data-drawing=etched] .symbol.chip{display:inline}
+[data-drawing=logic]:not([data-theme=daylight-classroom]) .symbol.curve{color:var(--gate,var(--accent))}
+.levels:has(:nth-child(3)) .reading{min-inline-size:78px;padding-inline:7px}
+[data-frame=glass] .levels:has(:nth-child(3)) .reading::before{display:none}
+.levels:has(:nth-child(3)) .reading b{font-size:20px}
+table:has(th:nth-child(8)) :is(td,th){padding-inline:2px;font-size:13px}
+.scope:has([data-samples]:nth-child(5)) svg{block-size:clamp(15px,2vh,24px)}
+.scope:has([data-samples]:nth-child(5)) div[data-level]{font-size:12px}
 .art{position:relative;padding:0;border:0;min-inline-size:0}
 .art svg{position:absolute;inset-inline-start:9px;color:var(--accent);pointer-events:none}
 .art select{color:var(--ink);font:inherit;padding-block:5px;padding-inline:30px 6px;cursor:pointer;max-inline-size:100%}
