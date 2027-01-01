@@ -46,7 +46,7 @@
 | T-0041 | Circuit drawing guide and release status | Fajer | merged via PR #42 | `agent/T-0041-drawing-guide` |
 | T-0042 | DAIRA circuit ring and icon exports | Fajer | merged via PR #43 | `agent/T-0042-orbital-mark` |
 | T-0043 | Live toolbar and tab icons | Fajer | merged via PR #44 | `agent/T-0043-theme-icons` |
-| T-0044 | Bilingual GitHub introduction and adaptive mark | Fajer | in progress | `agent/T-0044-readme` |
+| T-0044 | Bilingual GitHub introduction and adaptive mark | Fajer | locally verified | `agent/T-0044-readme` |
 
 ## R1 competition sequence
 
