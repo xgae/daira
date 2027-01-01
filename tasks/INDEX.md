@@ -35,7 +35,8 @@
 | T-0030 | Theme-aware symbols and signal scope | Fajer | merged via PR #31 | `agent/T-0030-schematic` |
 | T-0031 | Docked Studio and selectable visual profiles | Fajer | merged via PR #32 | `agent/T-0031-studio` |
 | T-0032 | Full canvas and floating command palette | Fajer | merged via PR #33 | `agent/T-0032-focus` |
-| T-0033 | Native asset configuration and preflight | Fajer | locally verified | `agent/T-0033-host-contract` |
+| T-0033 | Native asset configuration and preflight | Fajer | merged via PR #34 | `agent/T-0033-host-contract` |
+| T-0034 | Workspace guide and platform audit | Fajer | locally verified | `agent/T-0034-profile-notes` |
 
 ## R1 competition sequence
 
@@ -56,7 +57,7 @@ The first open item is the next card to write and claim. Split any item exceedin
 | 7 | E3, S1 | T-0022 to T-0026 connect the editor to the kernel | Removing the wire to an indicator changes its reading to Z. Manual bend editing remains. |
 | 8 | P4, S4 | T-0022 to T-0026 cover the digital palette and initial diagnostics | Select any of seven gates. Floating inputs are identified, invalid joins refused. Additional symbols and fault navigation remain. |
 | 9 | T1 | T-0018 and T-0022 to T-0025 cover live tables | Changing a circuit changes its measured rows while preserving switches. Input selection and answer comparison controls remain. |
-| 9a | E11, X2 | D-25 takes priority before exercise 1-1 | Check independent themes and layouts, signals, scope, persistence and native host boundaries. |
+| 9a | E11, X2 | T-0028 to T-0034 cover workspace controls, boundaries and documentation | Independent themes, shapes and layouts, fixed signal cues, row traces and native payload checks. Host builds and trials remain. |
 | 10 | L1–L3 | Deliver the first checked exercise and A4 checklist in separate cards | A wrong circuit fails. A corrected circuit passes. Editing it invalidates the pass. Print student name and rows 2 and 5. |
 
 Continue with 1-2 through 1-7, save and recovery, competition evidence and native platform work in Master §11. Use separate cards for the shared core parity tests, Windows C++ app, Linux C++ app, Debian and Arch packaging, Kotlin Android app, Swift iOS app and release verification.

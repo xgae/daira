@@ -2,7 +2,7 @@
 
 [Master §7](MASTER_PROMPT.md) defines the full requirements. A working engine method does not complete a classroom feature. See the [task index](../tasks/INDEX.md) for the next implementation step.
 
-## Try the Day 4 editor
+## Try the offline editor
 
 1. Double-click `dist/DAIRA.html`. It opens in Arabic. Click **EN** for English. **Refreshing or closing loses your edits.** This development preview keeps the circuit in memory.
 2. The starting half adder has A on and B off. Expect sum S = 1 and carry C = 0. Click B. The highlighted row should move to 11 with S = 0 and C = 1.
@@ -12,6 +12,83 @@
 6. Drag the background to pan, use the wheel to zoom and press Fit to recenter. Escape cancels a tool. Ctrl+Z and Ctrl+Y undo and redo. Pause hides measurements until Run.
 
 For developers, run `npm ci` on a clean checkout with Node 22 and then `npm run check`. Use `npm run build` to regenerate the two HTML files. Only the development environment needs packages. The student preview uses just `DAIRA.html`.
+
+## Mix the workspace controls
+
+Start with **Lab Bench**, **Studio** and **Soft**. Change any one of the three controls independently. On a small screen, use **الأوامر** (Commands) for the same choices.
+
+1. Choose a colour swatch for `data-theme` and an outline for `data-shape`. Try **Midnight Navy** with **Round** or **Phosphor** with **Square**. **Daylight Classroom** gives a light background. Shape changes the controls. Gate symbols keep their electrical meaning.
+2. In **Studio**, the parts rail starts on the right in Arabic. Results sit on the left. The lower strip plots measured indicator bits in truth-table order. It shows the block of up to 16 rows containing the active row. For the half adder, read S as 0110 and C as 0001. The horizontal axis counts rows, with no time or voltage scale.
+3. Set **التركيز** (Focus) for a full canvas. Open **Commands** with Ctrl+K or the button. Enter **و** or **AND**, press Enter, then click a clear space on the grid. **Results** should show unconnected inputs and withhold the table. Undo the placement. Switch back to **Studio**. The table and trace should return.
+4. Pause, try other colours and layouts, then resume. Measurements must stay hidden until Run. Try **EN**. The controls mirror while pin coordinates and table bits keep their order.
+5. Reload only after finishing your work. The editor saves theme, layout and corner shape when local storage works. A storage warning means the preferences could be temporary or unreadable. Language and circuit edits last for the session only.
+
+| Signal | Meaning in every theme and layout |
+| --- | --- |
+| Green **1** | HIGH, heavier solid wire |
+| Blue **0** | LOW, thinner solid wire |
+| Amber **X** | Unknown, dashed |
+| Violet **Z** | Floating, dotted |
+| Red **!** | Conflicting drivers on this net, dash-dot. This is a diagnostic on top of the four logic values. Downstream unknowns retain X. |
+
+The editor refuses direct output-to-output joins. The conflict test supplies a shorted net directly to the engine. Agreeing drivers and downstream unknowns must stay distinct from a conflict. A valid table needs one to eight switches, at least one indicator and a fully connected combinational circuit.
+
+## File-by-file audit and plan
+
+| File | Boundary and next responsibility |
+| --- | --- |
+| [packages/core/src/digital-circuit.ts](../packages/core/src/digital-circuit.ts) and [kernel.ts](../packages/core/src/kernel.ts) | Unchanged. Evaluate connections and derive truth rows. Keep the kernel free of DOM, preferences and host APIs. Use these same compiled functions on every platform. |
+| [tsconfig.json](../tsconfig.json) and [vitest.config.ts](../vitest.config.ts) | Unchanged strict core and Node test configuration. Web type checks and separate web tests run through [package.json](../package.json). No lockfile or library changes. |
+| [apps/web/board.ts](../apps/web/board.ts) | Unchanged circuit and undo history. The worker uses `measure` to call `evaluateDigital` and `digitalTable` from the public package. |
+| [apps/web/editor.ts](../apps/web/editor.ts) | Owns the canvas, DOM, keyboard, profile selection and worker lifecycle. Requests carry only a revision ID and sheet. A five-second watchdog stops a stalled worker. Appearance handlers update attributes and schedule drawing. Resizing can refit the view. |
+| [apps/web/workspace.ts](../apps/web/workspace.ts) | Validates three settings under `daira.appearance.v1`, defines colour tokens, badges, stroke widths and conflict mapping. The editor injects browser storage via `preferences(() => window.localStorage)`. |
+| [apps/web/studio.ts](../apps/web/studio.ts) | Applies root data attributes, profile controls, dock sizes and logical CSS. |
+| [apps/web/panel.ts](../apps/web/panel.ts) | Builds bilingual panels, Focus styles, native HTML dialog, search results, table and row traces. |
+| [apps/web/paint.ts](../apps/web/paint.ts) | Draws the selected palette and measured states. Grid spacing changes between 10, 20 and 40 drawing units with zoom. |
+| [scripts/workspace.test.mjs](../scripts/workspace.test.mjs) and [panel.test.mjs](../scripts/panel.test.mjs) | Exercise 24 profile combinations, storage faults, contrast, conflicts, traces, bilingual search and layout controls. |
+| [scripts/build-offline.mjs](../scripts/build-offline.mjs) | Builds and checks the single file, exercises the real packaged worker and counts worker events from the packaged editor handlers in an instrumented document. |
+| [apps/native/hosts.json](../apps/native/hosts.json) and [scripts/host-assets.mjs](../scripts/host-assets.mjs) | Define target languages, views and package types. Stage the same editor per target and check byte equality. Native build projects remain planned. |
+
+Keep the UI and storage interface in `apps/web` while every host uses the same file. A separate `packages/ui` or `packages/platform-storage` would currently have one consumer. Use a persistent app-local origin where available. If host preferences are needed, expose only the appearance key through a preloaded cache implementing `ProfileStorage.getItem/setItem`. Report failed writes. Keep file access, printing and lifecycle services outside the worker.
+
+### How the private crops were used
+
+Only the owner's 14 local screenshots informed the visual design. The short identifiers below are filename prefixes. Do not bundle the images.
+
+| Crops | Role |
+| --- | --- |
+| 53f3d1, 74e9a5, da4807, e0f7ee | Grid density, wire routing, junctions and signal states |
+| b9c8e8 | Gate silhouettes and truth rows |
+| 8e5c9f, 491143, f3fcb7 | Compact navigation rail and inspector proportions |
+| 35c048, b020d1 | Collapsed controls and button corners, respectively |
+| ecfae4 | Minimal keyboard command interface |
+| 748021, e8c39c, 640ca5 | Phosphor traces, navy swatches and violet accents, respectively |
+
+Keep wiring readable. Omit glow, faint control edges, promotional banners and decorative artwork over the grid.
+
+## Native packaging plan
+
+Run the following in the repository root with Node 22 and the locked dependencies. On a fresh checkout start with `npm ci`.
+
+```sh
+npm test
+npm run check
+npm run build
+node scripts/host-assets.mjs
+```
+
+Check the Vitest count and each Node test summary. The last command must print the same SHA-256 on all four lines. Each host must include only `dist/hosts/<id>/DAIRA.html` from the build output. Keep the engineering report, source material, other targets and any local patches out of the package. The checks compare payloads. Native compilation, signing and installation still require the projects below.
+
+| Target | Planned files | Packaging and device checks |
+| --- | --- | --- |
+| Windows | `apps/windows/CMakeLists.txt`, `host.cpp`, installer manifest | C++ and WebView2 with a local content mapping. Prepare the portable EXE in a ZIP and a per-user installer EXE. Verify offline runtime availability and launch as a standard user on clean Windows 10 and 11. |
+| Linux | `apps/linux/CMakeLists.txt`, `host.cpp`, `debian/control`, `PKGBUILD` | C++ and WebKitGTK. Bind the installed resource directory to a stable local URI. Declare runtime dependencies and build a Debian .deb and an Arch package. Test both distributions from clean offline systems with prerequisites supplied. |
+| Android | `apps/android/app/build.gradle.kts`, `src/main/AndroidManifest.xml`, `MainActivity.kt` | Kotlin and WebView. Review local asset loading, bundle the file in app assets, block remote navigation and omit network permission. Test the signed APK in airplane mode, including touch, rotation and resume. |
+| iOS | `apps/ios/DAIRA.xcodeproj/project.pbxproj`, `Host.swift` | Swift and WKWebView. Bundle the editor as a resource and scope read access to its folder. Build and sign on macOS with Xcode. Test on a physical device in airplane mode, including safe areas, keyboard and resume. |
+
+The [API references](FACTS.md#appearance-and-native-host-candidates) identify candidate host features. Check the runtime licence, offline size and Blob worker support before committing to each host. Retain the content policy and block external navigation. A worker failure must be visible. Never substitute canned results.
+
+For each installation, compare all four half-adder rows, the disconnected Z case and actual worker diagnostics with the browser build. Switch layouts, themes, corners and language while paused and live. Verify storage after relaunch and upgrade. Record network traffic, memory, touch and keyboard behaviour. Check .daira interchange and A4 printing once implemented. Verify uninstall, signatures and checksums before any release.
 
 ## Separate Day 3 engineering report
 
@@ -31,7 +108,7 @@ Open `dist/DAIRA-engine-check.html` to compare 26 measurements against independe
 | E8 | todo | Export drawings and print an A4 circuit. |
 | E9 | todo | Projector contrast and scaling. |
 | E10 | todo | Multiple tabs, notes and title block. |
-| E11 | in-progress | Arabic and English controls switch in memory. Persistent settings, alternate symbols and power-up options remain. |
+| E11 | in-progress | [Workspace](../apps/web/workspace.ts) restores theme, layout and control shape where supported. Language resets on reload. Scale, symbols and power-up settings remain. |
 | S1 | in-progress | [Editor](../apps/web/editor.ts) supports live switching, editing, pause and run. Single stepping remains. |
 | S2 | in-progress | [Four logic levels](../packages/core/test/values.test.ts), [gate tables](../packages/core/test/gates-tables.test.ts) and [loop tests](../packages/core/test/kernel-feedback.test.ts). Delays, additional power-up modes and sequential elements remain. |
 | S3 | todo | Physical DC models for the board. |
@@ -54,14 +131,24 @@ Open `dist/DAIRA-engine-check.html` to compare 26 measurements against independe
 | L3 | todo | Printable student report. |
 | L4 | todo | End-of-chapter questions. |
 | L5 | todo | Automated curriculum coverage. |
-| Q1 | in-progress | [Bilingual panels](../apps/web/panel.ts) open in Arabic RTL with a left-to-right schematic. Classroom language review remains. |
-| Q2 | in-progress | [Single-file editor](../scripts/build-offline.mjs) opened locally in Brave and Chrome. [Full acceptance](MANUAL_QA.md) remains. |
+| Q1 | in-progress | Arabic RTL and English LTR [controls](../apps/web/panel.ts), logical panel edges and fixed bit order. Classroom language review remains. |
+| Q2 | in-progress | [Offline editor](../scripts/build-offline.mjs) checked from disk in Brave and Chrome on Windows. [Device matrix](MANUAL_QA.md) remains. |
 | Q3 | todo | Student quick start, tour, teacher guide and help. |
-| Q4 | todo | Keyboard and accessibility review. |
+| Q4 | in-progress | Bilingual keyboard palette and [contrast checks](../scripts/workspace.test.mjs). Keyboard-only wiring and a full accessibility audit remain. |
 | X1 | todo | Official bilingual releases with verified checksums. Historical archive excluded. |
-| X2 | todo | Native Windows, Debian, Arch and Android apps sharing the circuit and grading contract. |
+| X2 | in-progress | [One editor staged for four native hosts](../apps/native/hosts.json). Native projects, packages, signing and device parity remain. |
+
+## Workspace test evidence
+
+- On 2027-01-01, the development Windows machine passed 180 Vitest, 2 public package, 6 build and 29 editor checks. [Merged build 683d4cd](https://github.com/xgae/daira/actions/runs/53065653731). The local 85,337-byte editor matched all four staged inputs, SHA-256 `d39215450f4af84806b8b176ed61c6ac4c2b700c26348d74bc313c62f4c2ed28`.
+- Storage round trips cover all 24 choices. A direct switch-to-indicator circuit gave identical packaged worker results across eight theme and layout combinations. The instrumented editor started one worker with one request. Switching appearance sent no further messages or restarts. Pause and Run stopped and restarted the worker as expected.
+- In Brave on Windows, the file opened from disk. Ctrl+K and the Commands button worked. Searching و selected AND. Placing a third gate exposed U3.A and U3.B warnings. Undo restored 11 → 01. A theme and layout change preserved pause. Run restored the readings. English kept bit order. Reload restored Focus and reset circuit edits. Checked compact controls through 300% browser zoom.
+- In a separate Chrome window on Windows, the same file showed S = 1 and C = 0 on startup. Selecting Phosphor and Square kept the readings. Switching B on gave S = 0 and C = 1. Focus, Ctrl+K, Escape and returning to Studio preserved row 4 and both readings.
+- Repeat on Helium and Edge with this build and on actual school PCs. Test from USB and a shared folder, capture network traffic and record frame timing. The three teacher reviews, timed exercise and chapter walkthrough are still required under [D-23](DECISIONS.md).
 
 ## Editor test evidence
+
+Historical results for the editor before workspace changes follow.
 
 - On 2026-12-31, `npm run check` passed 180 engine, 2 package, 3 packaged HTML and 20 editor tests. [Merged build 0285515](https://github.com/xgae/daira/actions/runs/52993551083). The packaged worker is exercised directly. Browser controls were checked by hand.
 - The Windows preview measured 66,439 bytes, SHA-256 `67ad26db0393f050ab31bbd81e237ff47c717ebfc582707c1b95afade9915074`. Verify with `Get-FileHash dist/DAIRA.html`. Both Brave 159.1.101.68 and Chrome 159.0.8154.113 opened this file from disk and produced 10 → 10 and 11 → 01 in A,B → S,C order.

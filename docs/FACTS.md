@@ -26,3 +26,18 @@ No IC pinouts or component parameters are approved yet. Do not invent any.
 | B4 | The schematic draws vector outlines, rounded controls and scaled coordinates. | MDN [Path2D](https://developer.mozilla.org/en-US/docs/Web/API/Path2D/Path2D), [roundRect](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/roundRect), [setTransform](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/setTransform) | Used in [paint.ts](../apps/web/paint.ts). |
 | B5 | Pointer capture directs subsequent pointer events to the canvas during a drag. | MDN [setPointerCapture](https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture) | Used in [editor.ts](../apps/web/editor.ts). Manual drag checks in Brave. |
 | B6 | The editor observes canvas size and schedules drawing before repaint. | MDN [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) | Sourced. School hardware frame timing pending. |
+
+## Appearance and native host candidates
+
+| ID | Fact | Primary reference | DAIRA check |
+| --- | --- | --- | --- |
+| B7 | Storage access can throw. Behaviour at file URLs can differ between browsers. | [MDN localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) | Verified reload in Brave and failure paths in [storage tests](../scripts/workspace.test.mjs). |
+| B8 | Logical margins, borders and insets follow writing direction. A modal dialog makes the rest of the page inert. | [MDN logical CSS](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values), [showModal](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal) | Tested Arabic, English and Commands in Brave. |
+| B9 | WCAG 2.2 AA sets a 4.5 to 1 minimum for ordinary text. | [W3C contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | [Palette tests](../scripts/workspace.test.mjs) cover specified foreground and background pairs. A full accessibility audit remains. |
+| B10 | Node can run a script with an explicit context object. | [Node VM](https://nodejs.org/api/vm.html) | [Build tests](../scripts/build-offline.mjs) instrument our own packaged UI callbacks separately from the worker. |
+| H1 | WebView2 supports local content through virtual host mapping. | [Microsoft local content](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content) | Proposed Windows path. |
+| H2 | WebKitGTK WebView supports loading a URI. | [WebKitGTK WebView](https://webkitgtk.org/reference/webkit2gtk/stable/class.WebView.html) | Proposed Linux path for Debian and Arch. |
+| H3 | WebViewAssetLoader exposes bundled app assets to Android WebView. | [Android local content](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content) | Proposed Android path, pending dependency review. |
+| H4 | WKWebView supports loading a local file with a specified read scope. | [Apple WKWebView](https://developer.apple.com/documentation/webkit/wkwebview) | Proposed iOS path. |
+
+H1–H4 identify candidates only. Worker execution, storage lifetime and offline operation must pass the [host checklist](FEATURES.md#native-packaging-plan) on each target.
