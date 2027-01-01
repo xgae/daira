@@ -156,3 +156,38 @@ test('both languages offer the comparison and the library follows the selected d
     assert.match(commands(lang),/data-drawing=etched/);
   }
 });
+
+test('the orbital mark keeps two open rings and its orbit at small sizes', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { iconCode } = await import('./export-icons.mjs');
+  const { markSpec, drawMark } = runInNewContext(await iconCode()+';DairaMark');
+  const { themes } = await import('../apps/web/dist/workspace.js');
+  const inks=new Set();
+  for (const theme of themes) {
+    const tab=markSpec(theme,16), header=markSpec(theme,40), large=markSpec(theme,512);
+    assert.deepEqual([tab.detail,header.detail,large.detail],['small','medium','full']);
+    assert.equal(tab.paper,theme==='daylight-classroom');
+    assert.ok(tab.stroke*16/tab.span>=1,'at least one pixel on the tab');
+    assert.ok(tab.stroke>header.stroke && header.stroke>large.stroke);
+    assert.ok(tab.span<large.span,'optical sizing at the smallest scale');
+    assert.deepEqual(tab.inks,large.inks);
+    inks.add(tab.inks.join('/'));
+    const calls=[];
+    const ctx={
+      save(){}, restore(){}, scale(){}, translate(){}, fill(){}, fillRect(){}, beginPath(){}, arc(){},
+      moveTo(){}, lineTo(){}, stroke(p){if(p)calls.push(p.d);},
+      createLinearGradient(){return {addColorStop(){}};},
+    };
+    class Path {constructor(d){this.d=d;}}
+    drawMark(ctx,theme,16,Path);
+    assert.ok(calls.some(s=>s.includes('A282 282')));
+    assert.ok(calls.some(s=>s.includes('A195 195')));
+    assert.ok(calls.some(s=>s.includes('C')));
+    const simple=calls.length;
+    calls.length=0;
+    drawMark(ctx,theme,512,Path);
+    assert.ok(calls.length>simple,'fine circuit tracks are present only at larger sizes');
+  }
+  assert.equal(inks.size,4);
+  for(const size of [0,NaN,Infinity,-1,0.1])assert.throws(()=>markSpec('lab-bench',size),{name:'RangeError'});
+});
