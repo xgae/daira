@@ -5,7 +5,7 @@ import { Worker } from 'node:worker_threads';
 import { build, version } from 'vite';
 
 const file = 'dist/DAIRA-engine-check.html';
-const policy = "default-src 'none'; connect-src 'none'; worker-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+const policy = "default-src 'none'; connect-src 'none'; img-src data:; worker-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
 function inspect(html) {
   assert.ok(html.includes('<html lang="ar" dir="rtl">'));
@@ -134,10 +134,12 @@ test('the interactive editor contains the real worker and responds to live edits
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DAIRA — by Fajer Abedalnabie · دائرة</title>
+<link id="tabIcon" rel="icon" type="image/png" sizes="32x32">
 <body><script>${code}</script></body></html>`;
   inspect(html);
   await mkdir('dist', { recursive: true });
   await writeFile('dist/DAIRA.html', html);
+  assert.match(html,/<link id="tabIcon" rel="icon" type="image\/png" sizes="32x32">/);
   const run = workerClient(t, inspect(await readFile('dist/DAIRA.html', 'utf8')));
   const sheet = { parts: [{ id: 'A', kind: 'SWITCH', value: 1, x: 0, y: 0 },
     { id: 'L', kind: 'LED', x: 200, y: 0 }],
@@ -207,7 +209,20 @@ test('real editor callbacks never restart or message the worker for appearance c
   ];
   for (const button of choices) button.setAttribute=(key,value)=>{button[key]=value;};
   const frames=[element('toolbar'),element('palette')];
+  // Observe canvas writes in this DOM harness. Browser acceptance separately decodes the real images.
+  const renders=[];
+  class Path2D {}
+  const surface={
+    save(){},restore(){},scale(){},translate(){},fillRect(){},stroke(){},arc(){},beginPath(){},fill(){},
+    createLinearGradient(){return {addColorStop(){}};},
+  };
+  const createElement=tag=>{
+    assert.equal(tag,'canvas');
+    return {getContext:()=>surface,toDataURL(){renders.push(this.width); return 'canvas-write-'+renders.length;}};
+  };
+  for(const id of ['brandMark','tabIcon']) element(id).setAttribute=(key,value)=>{element(id)[key]=value;};
   const document = {
+    createElement,
     currentScript:{textContent:code}, documentElement:element('root'), body:element('body'),
     getElementById:element, querySelector:element, createTextNode:String,
     querySelectorAll:q=>q==='.profiles button'?choices:q==='[data-frame-choice]'?frames:[],
@@ -215,7 +230,7 @@ test('real editor callbacks never restart or message the worker for appearance c
   const store=new Map([['daira.drawing.v1','etched']]);
   const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
   runInNewContext(code, {
-    document, Blob, URL, Worker, ResizeObserver:class { observe(){} disconnect(){} },
+    document, Blob, URL, Worker, Path2D, ResizeObserver:class { observe(){} disconnect(){} },
     requestAnimationFrame:()=>1, clearTimeout(){}, window:{ localStorage, setTimeout:()=>1 },
   });
   assert.equal(events.length,2);
@@ -223,18 +238,31 @@ test('real editor callbacks never restart or message the worker for appearance c
   const initial = JSON.parse(events[1]);
   assert.deepEqual(Object.keys(initial).sort(),['id','sheet']);
   const root=document.documentElement.dataset;
+  assert.match(document.body.innerHTML,/id="brandMark"/);
+  assert.equal(element('brandMark').dataset.theme,'lab-bench');
+  assert.equal(element('tabIcon').dataset.theme,'lab-bench');
+  assert.deepEqual(renders,[80,32]);
   assert.equal(root.drawing,'etched');
   for (const layout of ['focus','studio']) {
     element('mode').onclick();
     assert.equal(root.layout,layout);
     for (const choice of choices) {
+      const previous=root.theme, before=renders.length;
+      const oldTab=element('tabIcon').href, oldHeader=element('brandMark').src;
       choice.onclick();
+      const changed=root.theme!==previous;
+      assert.equal(renders.length,before+(changed?2:0));
+      assert.equal(element('tabIcon').href!==oldTab,changed);
+      assert.equal(element('brandMark').src!==oldHeader,changed);
+      assert.equal(element('brandMark').dataset.theme,root.theme);
+      assert.equal(element('tabIcon').dataset.theme,root.theme);
       assert.equal(choice['aria-pressed'],'true');
       const {themeChoice,shapeChoice}=choice.dataset;
       if (themeChoice) assert.equal(root.theme,themeChoice);
       if (shapeChoice) assert.equal(root.shape,shapeChoice);
     }
   }
+  const afterThemes=renders.length;
   assert.equal(root.frame,'glass');
   element('search').value='zzz';
   element('search').oninput();
@@ -286,6 +314,7 @@ test('real editor callbacks never restart or message the worker for appearance c
     assert.equal(events.length,3);
   }
   element('pause').onclick();
+  assert.equal(renders.length,afterThemes);
   assert.equal(events[3],'start');
   assert.deepEqual(JSON.parse(events[4]).sheet,initial.sheet);
 });

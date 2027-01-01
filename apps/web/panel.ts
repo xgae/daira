@@ -1,3 +1,4 @@
+import { name as brand } from './branding.js';
 import { drawings, gateArt } from './symbols.js';
 import { styles, profileBar } from './studio.js';
 import { conflicts, level, signals } from './workspace.js';
@@ -8,7 +9,7 @@ export type Lang = 0 | 1;
 export const labels = {
   commands:['الأوامر','Commands'], query:['ابحث عن أمر أو مكوّن','Find a command or part'],
   studio:['الاستوديو','Studio'], focus:['التركيز','Focus'], close:['إغلاق','Close'],
-  brand:['دائرة','DAIRA'], title:['مختبر المنطق الرقمي','Digital logic lab'],
+  brand, title:['مختبر المنطق الرقمي','Digital logic lab'],
   library:['المكوّنات','Components'], search:['بحث عن مكوّن','Find a component'],
   gates:['البوابات المنطقية','Logic gates'], ports:['المداخل والمخارج','Input and output'],
   arity:['عدد المداخل','Gate inputs'], none:['لا توجد نتائج','No matches'],
@@ -156,7 +157,7 @@ export function layout(lang: Lang) {
   const button = (id: keyof typeof icons,write=false) =>
     `<button id="${id}" title="${t(id)}" aria-label="${t(id)}">${glyph(icons[id])}${write?t(id):''}</button>`;
   return `<style>${styles}</style><header>
-    <div class="brand">${glyph('M17 4A9 9 0 1 0 21 12L16 8M21 12H11M11 12a2 2 0 1 0-4 0a2 2 0 1 0 4 0')}
+    <div class="brand"><img id="brandMark" width="40" height="40" alt="">
       <b>${t('brand')}</b><span>${t('title')}</span></div>
     <button id="clear">${glyph(icons.clear)}${t('clear')}</button>
     <select id="examples" aria-label="${t('examples')}">
