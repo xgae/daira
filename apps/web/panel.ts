@@ -5,6 +5,8 @@ import { key, type Kind, type Reading, type Sheet } from './board.js';
 
 export type Lang = 0 | 1;
 export const labels = {
+  commands:['الأوامر','Commands'], query:['ابحث عن أمر أو مكوّن','Find a command or part'],
+  studio:['الاستوديو','Studio'], focus:['التركيز','Focus'], close:['إغلاق','Close'],
   brand:['دائرة','DAIRA'], title:['مختبر المنطق الرقمي','Digital logic lab'],
   library:['المكوّنات','Components'], search:['بحث عن مكوّن','Find a component'],
   gates:['البوابات المنطقية','Logic gates'], ports:['المداخل والمخارج','Input and output'],
@@ -53,9 +55,9 @@ function symbol(k: Kind) {
   return `<svg class="symbol" aria-hidden="true" viewBox="-56 -48 112 96">${k === 'NOT' ? '<path d="M-54 0H-32M35 0H54"/><path d="'+o.path+'"/><circle cx="34" r="6"/>' : body}</svg>`;
 }
 
-export function palette(lang: Lang, term: string) {
+export function palette(lang: Lang, term: string, exact?: Kind) {
   const group = (title: Label, kinds: Kind[]) => {
-    const items = kinds.filter(k => (k+' '+labels[k].join(' ')).toLowerCase().includes(term.trim().toLowerCase()));
+    const items = kinds.filter(k => exact ? k===exact : (k+' '+labels[k].join(' ')).toLowerCase().includes(term.trim().toLowerCase()));
     return items.length ? '<h3>'+labels[title][lang]+'</h3>'+items.map(k =>
       `<button data-kind="${k}" aria-pressed="false">${symbol(k)}<b>${k}</b><span>${labels[k][lang]}</span></button>`).join('') : '';
   };
@@ -125,3 +127,82 @@ export function layout(lang: Lang) {
       '<span data-level="'+id+'"><b>'+signals[id].badge+'</b> '+t(id)+'</span>').join('')}</div>
     <span>${t('local')} · ${t('transient')}</span></footer>`;
 }
+
+export function commandList(lang: Lang, term: string, paused = false) {
+  const q = term.trim().toLowerCase();
+  const exact = (['SWITCH','LED','NOT','AND','OR','XOR','NAND','NOR','XNOR'] as const)
+    .find(k=>[k,...labels[k]].some(name=>name.toLowerCase()===q));
+  if (exact) return palette(lang,exact,exact);
+  const actions = (['studio','focus','results',paused?'play':'pause','fit','zoomIn','zoomOut',
+    'undo','redo','remove','language','demo','clear'] as const)
+    .filter(k => (k+' '+labels[k].join(' ')).toLowerCase().includes(q))
+    .map(k => `<button data-command="${k}">${labels[k][lang]}</button>`).join('');
+  const parts = palette(lang,term);
+  return (actions ? '<nav>'+actions+'</nav>' : '') +
+    (actions && !parts.includes('data-kind') ? '' : parts);
+}
+
+export function commands(lang: Lang) {
+  const t = (id: Label) => labels[id][lang];
+  return `<style>${compact}</style>
+    <dialog id="commands" aria-label="${t('commands')}">
+    <div class="query">${glyph('M17 17L22 22M19 11A8 8 0 1 0 3 11A8 8 0 1 0 19 11')}
+      <input id="query" type="search" autofocus placeholder="${t('query')}" aria-label="${t('query')}">
+      <button id="dismiss" aria-label="${t('close')}">×</button></div>
+    <div class="choices">${profileBar(lang)}
+    <label>${t('arity')} <select id="inputs"><option>2</option><option>3</option><option>4</option></select></label></div>
+    <div id="matches"></div></dialog>
+    <div id="dock">
+      <button id="open" title="${t('commands')}" aria-keyshortcuts="Control+k">${glyph(icons.library)}<span>${t('commands')}</span><kbd dir="ltr">Ctrl+K</kbd></button>
+      <button id="mode">${glyph('M3 3H21V21H3ZM9 3V21')}<span></span></button>
+      <button id="inspect">${glyph(icons.table)}${t('results')}</button>
+    </div>`;
+}
+
+const compact = `
+#dock,.query,.choices,#matches nav{display:flex;align-items:center;gap:6px}
+#open,#mode,#inspect{border:var(--line);font-size:13px;background:var(--panel);color:var(--accent);padding:7px 10px}
+#open:hover,#mode:hover,#inspect:hover{background:var(--tint)}
+kbd{font:12px monospace;color:var(--muted)}#inspect{display:none}
+dialog{padding:15px;border-radius:var(--r);border:var(--line);background:var(--panel);color:var(--ink);width:min(524px,96vw);max-height:88dvh}
+dialog::backdrop{background:#02051699}.query svg{width:24px}.query input{font-size:16px}#dismiss{font-size:24px;padding:0 8px}
+.choices{justify-content:space-between;flex-wrap:wrap;margin-block:10px}.choices .profiles{margin:0}.choices label{padding:0;border:0;gap:8px}
+#matches{max-height:51dvh;overflow:auto;padding-inline-end:5px}#matches nav{flex-wrap:wrap}
+#matches nav button{border:var(--line);font-size:13px}#matches [data-kind]{width:100%;justify-content:start;padding-block:4px}
+#matches [data-kind] span{margin-inline-start:auto;color:var(--muted)}
+#matches [data-kind] b{font:600 14px monospace}#matches [aria-current=true]{background:var(--tint);color:var(--accent)}
+#storage:empty{display:none}
+[data-layout=focus] body{padding:0;gap:0;grid-template-rows:minmax(0,1fr) auto}
+[data-layout=focus] :is(header,#bin,#trace,.bar strong,.legend,#stats,footer>span:last-child){display:none}
+[data-layout=focus] main{display:block;overflow:visible}
+[data-layout=focus] section{height:100%;border:0;border-radius:0;grid-template-rows:minmax(0,1fr) auto}
+[data-layout=focus] .bar{grid-row:2;grid-column:1;border-block:var(--line);padding:4px 10px;font-size:12px}
+[data-layout=focus] .desk{grid-row:1;grid-column:1}
+[data-layout=focus] .hint{grid-area:1/1;place-self:end start;z-index:1;pointer-events:none;margin:10px;background:var(--panel);border:var(--line);border-radius:var(--r);gap:8px;max-width:90vw}
+[data-layout=focus] .hint:not([data-busy=true]){display:none}
+[data-layout=focus] #cancel{pointer-events:auto}[data-layout=focus] footer{padding:0;min-height:0}[data-layout=focus] #storage:not(:empty){padding:4px 10px}
+[data-layout=focus] #inspect{display:flex}
+[data-layout=focus] .zooms{margin-inline:10px}
+[data-layout=focus] #dock{margin-inline-end:auto}
+[data-layout=focus] #data{position:fixed;inset-inline-end:8px;inset-block-end:58px;width:min(330px,94vw);max-height:75dvh;z-index:2}
+[data-layout=focus]:not([data-inspect=true]) #data{display:none}
+#inspect[aria-expanded=true]{border-color:var(--accent);background:var(--tint)}
+@media(max-width:1250px){header #open span,header .brand b{display:none}}
+@media(max-width:1100px){header>.profiles{display:none}header #dock{margin-inline:auto}header .brand b{display:block}}
+@media(max-width:880px){
+  body{padding:5px 5px 0;gap:5px}header .brand b,header #clear,header .tools,#open span,#bin,.bar strong,#stats{display:none}
+  #inspect{display:flex}header .brand{margin:0}header{justify-content:space-between}
+  #data{position:fixed;inset-inline-end:6px;inset-block-start:62px;width:min(330px,94vw);max-height:65dvh;z-index:2}
+  :root:not([data-inspect=true]) #data{display:none}main{display:block;overflow:visible}section{height:100%}
+  [data-layout=focus] #data{inset-block-start:auto}
+  .bar{gap:5px}#open,#mode,#inspect{padding:7px;font-size:12px}
+  [data-layout=focus] .bar{flex-wrap:nowrap}[data-layout=focus] .zooms{display:none}
+  #trace{max-height:25dvh}footer{min-height:20px}.hint{min-height:30px}
+}
+@media(max-width:550px){
+ header .brand,#dock kbd,#mode svg,#inspect svg,#language{display:none}#open span{display:inline}
+ #dock{gap:4px}#open,#mode,#inspect{padding:7px 5px}#pause{padding-inline:5px;min-width:0;font-size:12px}
+ [data-layout=focus] .bar{flex-wrap:wrap}#state{font-size:11px}.choices .profiles{width:100%;justify-content:space-around}
+ .profiles button{width:28px}#matches{max-height:47dvh}
+}
+`;

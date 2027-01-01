@@ -2,7 +2,7 @@ import { preferences, tokens } from './workspace.js';
 import { displayProfile } from './studio.js';
 import { Board, example, measure, snap, type Sheet, type Reading, type Kind, type Point, type Pin } from './board.js';
 import { paint, fit, hit, zoom, world, type Hit, type Pick } from './paint.js';
-import { layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
+import { commands, commandList, layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
 
 if (typeof document === 'undefined') {
   self.onmessage = ({data}: MessageEvent<{ id: number; sheet: Sheet }>) => {
@@ -46,6 +46,7 @@ function openEditor(script: string) {
     el('stats').textContent = board.sheet.parts.length+' '+t('parts')+'   ·   '+board.sheet.wires.length+' '+t('wires');
     el('list').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === tool)));
     const choice = typeof selected === 'number' ? t('wire')+' '+(selected+1) : selected;
+    document.querySelector<HTMLElement>('.hint')!.dataset.busy=String(!!(note || start || tool || choice));
     el('hint').textContent = note || (start ? t('connect')+' · '+start.key :
       tool ? t('place')+' · '+tool : choice ? t('selected')+' · '+choice : t('tips'));
     draw();
@@ -161,9 +162,67 @@ function openEditor(script: string) {
     observer.disconnect();
     document.documentElement.lang = lang ? 'en' : 'ar';
     document.documentElement.dir = lang ? 'ltr' : 'rtl';
-    document.body.innerHTML = layout(lang);
+    document.body.innerHTML = layout(lang)+commands(lang);
     canvas = document.querySelector('canvas')!;
-    displayProfile(prefs.value,prefs.status,lang);
+    const root=document.documentElement;
+    const dialog=el('commands') as HTMLDialogElement;
+    const query=el('query') as HTMLInputElement;
+    const count=el('count') as HTMLSelectElement, inputs=el('inputs') as HTMLSelectElement;
+    function setLayout(mode: 'studio'|'focus') {
+      root.dataset.inspect='false';
+      btn('inspect').setAttribute('aria-expanded','false');
+      const parent = document.querySelector(mode==='focus'?'.bar':'header')!;
+      parent.insertBefore(el('dock'),parent.querySelector(mode==='focus'?'.zooms':'.profiles'));
+      el('mode').querySelector('span')!.textContent=t(mode==='focus'?'studio':'focus');
+      if (prefs.value.layout !== mode) prefs.set('layout',mode);
+      displayProfile(prefs.value,prefs.status,lang);
+      draw();
+    }
+    setLayout(prefs.value.layout);
+    btn('mode').onclick=()=>setLayout(prefs.value.layout==='focus'?'studio':'focus');
+    btn('inspect').onclick=()=>{
+      const visible=root.dataset.inspect!=='true';
+      root.dataset.inspect=String(visible);
+      btn('inspect').setAttribute('aria-expanded',String(visible));
+      if (visible) el('data').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+    };
+    function matches() {
+      el('matches').innerHTML=commandList(lang,query.value,paused);
+      el('matches').scrollTop=0;
+      el('matches').querySelectorAll<HTMLButtonElement>('[data-command]').forEach(b=>{
+        const id=b.dataset.command!;
+        if (id==='studio' || id==='focus') b.setAttribute('aria-current',String(id===prefs.value.layout));
+        if (id==='remove'||id==='undo'||id==='redo') b.disabled=btn(id).disabled;
+      });
+    }
+    function show() {
+      if (drag) return;
+      if (dialog.open) { dialog.close(); return; }
+      inputs.value=count.value; query.value=''; matches(); dialog.showModal(); query.focus();
+    }
+    btn('open').onclick=show;
+    btn('dismiss').onclick=()=>dialog.close();
+    query.oninput=matches;
+    inputs.onchange=()=>{ count.value=inputs.value; };
+    query.onkeydown=e=>{
+      if (e.isComposing) return;
+      const first=el('matches').querySelector<HTMLButtonElement>('button:enabled');
+      if (e.key==='ArrowDown') { e.preventDefault(); first?.focus(); }
+      if (e.key==='Enter' && query.value.trim()) { e.preventDefault(); first?.click(); }
+    };
+    el('matches').onclick=e=>{
+      const choice=(e.target as Element).closest('button')?.dataset;
+      if (!choice) return;
+      const {command,kind}=choice;
+      dialog.close();
+      if (kind) { reset(); tool=kind as Kind; root.dataset.inspect='false'; btn('inspect').setAttribute('aria-expanded','false'); refresh(); }
+      else if (command==='studio'||command==='focus') setLayout(command);
+      else if (command==='results') {
+        if (btn('inspect').offsetWidth) btn('inspect').click();
+        else { el('data').tabIndex=-1; el('data').focus(); }
+      }
+      else if (command) btn(command==='play'?'pause':command).click();
+    };
     document.querySelectorAll<HTMLButtonElement>('.profiles button').forEach(b => {
       b.onclick = () => {
         const {themeChoice,shapeChoice} = b.dataset;
@@ -216,7 +275,15 @@ function openEditor(script: string) {
     canvas.onlostpointercapture = () => { if (drag) { reset(); refresh(); } };
     canvas.onpointerleave = () => { if (!drag) { cursor = hover = undefined; draw(); } };
     document.onkeydown = e => {
-      if (e.key === 'Escape') { reset(); refresh(); return; }
+      if ((e.ctrlKey||e.metaKey) && (e.code==='KeyK'||e.key.toLowerCase()==='k')) {
+        e.preventDefault(); if (!e.repeat) show(); return;
+      }
+      if (dialog.open) return;
+      if (e.key === 'Escape') {
+        if (root.dataset.inspect==='true') btn('inspect').click();
+        else { reset(); refresh(); }
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || drag) return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey && (k === 'z' || k === 'y')) { e.preventDefault(); history(k === 'y' || e.shiftKey); }
