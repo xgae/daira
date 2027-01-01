@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Board, example, measure } from '../apps/web/dist/board.js';
+import { branches } from '../apps/web/dist/paint.js';
+import * as panel from '../apps/web/dist/panel.js';
 import { commands, commandList, labels, layout, instrument, palette } from '../apps/web/dist/panel.js';
 
 test('labels come in pairs, Arabic and English searches use the same library', () => {
@@ -97,5 +99,60 @@ test('exact gate name wins over command and gate substrings in both languages', 
     for (const lang of [0,1]) {
       assert.equal(commandList(lang,q).match(/<button data-[a-z]+="([^"]+)"/)?.[1],kind);
     }
+  }
+});
+
+test('the editable seven-gate example uses the same pair of switches for all four rows', () => {
+  const b = new Board(example());
+  b.clear(panel.gateSheet());
+  const result = () => measure(b.sheet);
+  assert.equal(b.sheet.parts.length,16);
+  assert.equal(b.sheet.wires.length,20);
+  assert.deepEqual(result().issues,[]);
+  const expected = [
+    ['00','1010101'], ['01','1011010'], ['10','0011010'], ['11','0101001'],
+  ];
+  const table = result().table;
+  assert.deepEqual(table.inputs,['A','B']);
+  assert.deepEqual(table.outputs,['Q1','Q2','Q3','Q4','Q5','Q6','Q7']);
+  assert.deepEqual(table.rows.map(row=>[row.inputs,row.outputs]),expected);
+  const dots = branches(b.sheet);
+  assert.equal(dots.filter(d=>d.source==='A.Y').length,6);
+  assert.equal(dots.filter(d=>d.source==='B.Y').length,5);
+  assert.equal(new Set(dots.map(d=>d.x+','+d.y)).size,11);
+  const [a,bInput] = b.sheet.parts;
+  assert.ok(!dots.some(d=>d.source==='A.Y' && d.y===bInput.y));
+  assert.ok(!dots.some(d=>d.source==='B.Y' && d.y===-20));
+  assert.equal(b.move('A',{x:a.x+10,y:a.y}),undefined);
+  b.undo();
+  assert.equal(result().table.activeRow,2);
+  b.toggle('B');
+  assert.equal(result().table.activeRow,3);
+  assert.equal(b.move('U3',{x:140,y:-140}),undefined);
+  assert.equal(result().values['Q3.A'],0);
+  b.remove('U3');
+  assert.equal(result().values['Q3.A'],'Z');
+  assert.equal(result().table,undefined);
+  b.undo();
+  assert.equal(result().values['Q3.A'],0);
+  b.undo(); b.undo(); b.undo();
+  assert.deepEqual(b.sheet,example());
+});
+
+test('both languages offer the comparison and the library follows the selected drawing', () => {
+  for (const lang of [0,1]) {
+    assert.match(layout(lang),/value="compare"/);
+    for (const query of ['البوابات السبع','Seven gates']) {
+      assert.match(commandList(lang,query), /data-command="compare"/);
+    }
+    const library=palette(lang,'');
+    assert.equal(library.match(/class="symbol block"/g)?.length,9);
+    assert.equal(library.match(/class="symbol chip"/g)?.length,7);
+    assert.equal(library.match(/<text direction="ltr"/g)?.length,7);
+    assert.match(library,/>&amp;<\/text>/);
+    assert.match(library,/>=1<\/text>/);
+    assert.match(library,/>≥1<\/text>/);
+    assert.match(commands(lang),/data-drawing=logic/);
+    assert.match(commands(lang),/data-drawing=etched/);
   }
 });

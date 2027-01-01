@@ -37,9 +37,10 @@
 | T-0032 | Full canvas and floating command palette | Fajer | merged via PR #33 | `agent/T-0032-focus` |
 | T-0033 | Native asset configuration and preflight | Fajer | merged via PR #34 | `agent/T-0033-host-contract` |
 | T-0034 | Workspace guide and platform audit | Fajer | merged via PR #35 | `agent/T-0034-profile-notes` |
-| T-0035 | Schematic contacts, diodes and gate drawings | Fajer | implementation complete, PR #36 pending browser review | `agent/T-0035-circuit-art` |
-| T-0036 | Independent circuit drawing picker | Fajer | implementation complete, PR #37 pending browser review | `agent/T-0036-drawing-picker` |
-| T-0037 | Selectable workspace panel designs | Fajer | awaiting visual check | `agent/T-0037-panel-designs` |
+| T-0035 | Schematic contacts, diodes and gate drawings | Fajer | merged via PR #36 | `agent/T-0035-circuit-art` |
+| T-0036 | Independent circuit drawing picker | Fajer | merged via PR #37 | `agent/T-0036-drawing-picker` |
+| T-0037 | Selectable workspace panel designs | Fajer | merged via PR #38 | `agent/T-0037-panel-designs` |
+| T-0038 | Live seven-gate comparison board | Fajer | locally verified | `agent/T-0038-gate-board` |
 
 ## R1 competition sequence
 
