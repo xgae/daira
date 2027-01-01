@@ -1,3 +1,4 @@
+import { styles, profileBar } from './studio.js';
 import { conflicts, level, signals } from './workspace.js';
 import { outline } from './paint.js';
 import { key, type Kind, type Reading, type Sheet } from './board.js';
@@ -48,7 +49,7 @@ function symbol(k: Kind) {
   const o = outline(k);
   const body = k === 'SWITCH' ? '<rect x="-38" y="-21" width="76" height="42" rx="21"/><circle cx="16" r="11"/>' :
     k === 'LED' ? '<circle r="27"/><path d="M-36 -29l-8 -9M0 -39v-8M36 -29l8 -9"/>' :
-      `<path d="M-54 -18H-27M-54 18H-27M35 0H54"/><path fill="white" d="${o.path}"/>${o.invert ? '<circle cx="41" r="6" fill="white"/>' : ''}`;
+      `<path d="M-54 -18H-27M-54 18H-27M35 0H54"/><path fill="var(--panel)" d="${o.path}"/>${o.invert ? '<circle cx="41" r="6" fill="var(--panel)"/>' : ''}`;
   return `<svg class="symbol" aria-hidden="true" viewBox="-56 -48 112 96">${k === 'NOT' ? '<path d="M-54 0H-32M35 0H54"/><path d="'+o.path+'"/><circle cx="34" r="6"/>' : body}</svg>`;
 }
 
@@ -95,7 +96,7 @@ export function instrument(sheet: Sheet, result: Reading | undefined, lang: Lang
     `<tr aria-current="${i===table.activeRow}">${[...inputs+outputs].map(bit => '<td>'+bit+'</td>').join('')}</tr>`
   ).join('')}</tbody></table></div>` : '<p>'+t(reason ?? 'incomplete')+'</p>';
   const warnings = issues.map(i => `<p class="warning"><bdi>${safe(i.targets.map(key).join(', '))}</bdi> ${safe(lang ? i.message.en : i.message.ar)}</p>`).join('');
-  return `<h2>${t('results')}</h2><div class="levels" dir="ltr">${lights}</div>
+  return `<h2>${glyph('M2 13H7L10 4L14 20L17 13H22')}${t('results')}</h2><div class="levels" dir="ltr">${lights}</div>
     <h3>${glyph(icons.table)}${t('table')}</h3>${rows}${table ? scope(table,t('scope')) : ''}<h3>${t('alerts')}</h3>
     ${warnings || (sheet.parts.length ? '<p class="ok">✓ '+t('ok')+'</p>' : '<p>'+t('empty')+'</p>')}`;
 }
@@ -109,92 +110,18 @@ export function layout(lang: Lang) {
       <b>${t('brand')}</b><span>${t('title')}</span></div>
     <button id="clear">${glyph(icons.clear)}${t('clear')}</button><button id="demo">${t('demo')}</button>
     <div class="tools" dir="ltr">${button('undo')}${button('redo')}${button('remove')}</div>
-    <button id="language" title="${t('language')}">${lang?'العربية':'EN'}</button>
+    ${profileBar(lang)}<button id="language" title="${t('language')}">${lang?'العربية':'EN'}</button>
     <button id="pause">${t('pause')}</button></header>
-    <main><aside id="bin"><h2>${t('library')}</h2>
+    <main><aside id="bin"><h2>${glyph(icons.library)}${t('library')}</h2>
     <input id="search" type="search" placeholder="${t('search')}" aria-label="${t('search')}">
     <div id="list">${palette(lang,'')}</div>
     <label>${t('arity')} <select id="count"><option>2</option><option>3</option><option>4</option></select></label></aside>
     <section><div class="bar"><strong>${t('board')}</strong><span id="state" role="status"></span>
     <div class="zooms" dir="ltr">${button('zoomOut')}<b id="scale"></b>${button('zoomIn')}${button('fit')}</div></div>
     <div class="desk"><canvas dir="ltr" tabindex="0" aria-label="${t('board')}"></canvas></div>
-    <div class="hint"><span id="hint" role="status"></span><button hidden id="cancel">${t('cancel')} ×</button></div></section>
+    <div class="hint"><span id="hint" role="status"></span><button hidden id="cancel">${t('cancel')} ×</button></div><div id="trace"></div></section>
     <aside id="data"></aside></main>
-    <footer><span id="stats"></span><div class="legend">${(['high','low','unknown','floating','conflict'] as const).map((id,i)=>
-      '<span><b>'+['1','0','X','Z','!'][i]+'</b> '+t(id)+'</span>').join('')}</div>
+    <footer><span id="stats"></span><span role="status" id="storage"></span><div class="legend">${(['high','low','unknown','floating','conflict'] as const).map(id=>
+      '<span data-level="'+id+'"><b>'+signals[id].badge+'</b> '+t(id)+'</span>').join('')}</div>
     <span>${t('local')} · ${t('transient')}</span></footer>`;
 }
-
-const styles = `
-*{box-sizing:border-box}
-:root{--ink:#142f39;--green:#006b62;--edge:#d3e1e2;--sub:#526d77;--soft:#eff6f5}
-body{margin:0;color:var(--ink);font:15px/1.55 Tahoma,Arial,sans-serif;background:white;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-button,input,select{font:inherit;color:inherit;border:1px solid transparent;background:transparent;border-radius:7px}
-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:7px 10px;font-weight:bold;white-space:nowrap}
-button:disabled{opacity:.38;cursor:default}button:enabled:hover{background:#e4f2ef}
-:focus-visible{outline:3px solid #d49727;outline-offset:-2px}
-[hidden]{display:none!important}svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
-header,.tools,.bar,.zooms,.hint,footer,.legend,.brand,.levels,h3,label{display:flex;align-items:center}
-header{padding:11px 20px;gap:9px;background:#10373d;color:white}
-header button{font-size:14px}header button:enabled:hover{background:#30575b}
-.brand{gap:10px;margin-inline-end:auto}.brand b{font-size:24px}.brand svg{height:34px;width:34px;color:#73e4bc}
-.brand span{padding-inline-start:16px;border-inline-start:1px solid #55777b;color:#dbedec;font-size:15px}
-#clear,.tools{border:1px solid #527279;border-radius:8px}
-.tools button{padding:9px}#pause{background:#89edc7;color:#083a33;padding-inline:16px;min-width:105px}
-#pause:hover{background:#bbf5dd}#pause:before{content:'';height:12px;width:4px;border-inline:3px solid currentColor}
-#pause.stopped:before{border:6px solid transparent;border-left:9px solid;height:0;width:0}
-main{display:grid;direction:ltr;grid-template-columns:clamp(192px,16vw,238px) minmax(0,1fr) clamp(226px,20vw,310px);min-height:0}
-html[dir=rtl] main>*{direction:rtl}
-aside{overflow:auto;padding:18px 16px;scrollbar-width:thin}
-#bin{border-right:1px solid var(--edge);padding:18px 12px}
-#data{border-left:1px solid var(--edge)}
-h2{font-size:19px;margin:0 4px 13px}h3{font-size:14px;gap:8px;color:var(--sub);margin:17px 5px 8px}
-input,select{padding:7px 10px;border-color:var(--edge);background:#f8fbfb}input{width:100%;font-size:14px}
-#list button{width:100%;justify-content:start;direction:ltr;text-align:start;padding:4px 7px;gap:7px;min-height:42px}
-#list b{font:700 13px Arial}#list span{margin-left:auto;font-weight:400;font-size:13px;color:var(--sub);white-space:normal;text-align:right}
-#list [aria-pressed=true]{background:#d9f3eb;border-color:var(--green)}
-.symbol{width:36px;height:32px;color:var(--green);stroke-width:6;flex-shrink:0}
-label{justify-content:space-between;border-top:1px solid var(--edge);padding:12px 4px 0;margin-top:12px;font-size:14px}
-section{min-height:0;display:grid;grid-template-rows:auto 1fr auto;min-width:0}
-.bar{border-bottom:1px solid var(--edge);padding:7px 14px;gap:15px}
-#state{color:var(--green);display:flex;align-items:center;gap:6px;font-size:13px}
-#state:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
-.zooms{margin-inline-start:0;margin-left:0;gap:2px}html[dir=rtl] .zooms{margin-right:auto}html[dir=ltr] .zooms{margin-left:auto}
-.zooms b{font:600 13px Arial;min-width:43px;text-align:center}.zooms button{padding:6px}
-.desk{position:relative;min-height:0}canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-.hint{min-height:46px;border-top:1px solid var(--edge);padding:6px 15px;justify-content:space-between;font-size:14px}
-#cancel{padding:4px;color:#8b381d}.levels{gap:8px;flex-wrap:wrap}
-.reading{flex:1;min-width:70px;background:#edf3fa;color:#365d80;border-radius:7px;display:flex;align-items:center;justify-content:space-between;padding:9px 13px;font:bold 16px Arial}
-.reading[data-level="high"]{color:#006451;background:#d9f5e9}.reading b{font:700 23px monospace}
-.reading[data-level="unknown"]{color:#932f17;background:#ffebe0}.reading[data-level="floating"]{color:#653799;background:#f1e9fc}
-.scroll{overflow:auto;max-height:42vh;border:1px solid var(--edge);border-radius:8px}
-table{border-collapse:collapse;text-align:center;width:100%;font:16px/1.45 monospace}
-th,td{padding:8px 5px}th{background:var(--soft);position:sticky;top:0;color:var(--sub)}
-td{border-top:1px solid #e6eeee}tr[aria-current=true]{background:#d4f4e8;color:#005747;font-weight:bold}
-tr[aria-current=true] td:first-child{box-shadow:inset 4px 0 var(--green)}
-p{color:var(--sub);line-height:1.7;margin:5px;font-size:14px}.warning{color:#924013}.ok{color:var(--green)}
-footer{border-top:1px solid var(--edge);background:#f7faf9;color:var(--sub);font-size:13px;min-height:36px;padding:6px 18px;justify-content:space-between}
-.legend{gap:16px}.legend b{color:var(--green);font:700 15px monospace}
-.legend span:nth-child(2) b{color:#365d80}.legend span:nth-child(3) b{color:#ac3922}.legend span:nth-child(4) b{color:#69429b}
-.reading[data-level="conflict"],.legend span:last-child b{color:#a51738}
-.scope{border-block-start:1px solid var(--edge);margin-block-start:16px}
-.scope h3{justify-content:space-between}.scope bdi{font:12px monospace}
-.scope div[data-level]{display:grid;grid-template-columns:34px 1fr 18px;align-items:center;font:14px monospace}
-.scope svg{width:100%;height:33px;color:var(--green);background:var(--soft)}
-.scope rect{fill:currentColor;opacity:.13;stroke:none}.scope path{vector-effect:non-scaling-stroke}
-.scope strong{text-align:end}.ticks{display:flex;padding-inline:34px 18px;font:11px monospace}
-.ticks span{flex:1 1 0;min-inline-size:0;display:grid;justify-content:center}
-@media(max-height:760px){
-  #bin{padding-block:10px}#bin h2{margin-bottom:6px}#list h3{margin-block:9px 3px}
-  #list button{min-height:38px;padding-block:2px}label{margin-top:6px;padding-top:6px}
-}
-@media(max-height:660px){
-  header{padding-block:6px}.hint{min-height:36px}footer{min-height:30px;padding-block:3px}
-  #list button{min-height:32px;padding-block:0}.symbol{height:28px}
-  #bin input,select{padding-block:4px}
-}
-@media(max-width:1050px){.brand span,.bar strong{display:none}main{grid-template-columns:184px minmax(0,1fr) 212px}aside{padding:12px 9px}header{padding:9px;gap:4px}}
-@media(max-width:800px){header{flex-wrap:wrap}main{grid-template-columns:150px 1fr;grid-template-rows:minmax(320px,1fr) auto;overflow:auto}
-#data{grid-column:1/-1;max-height:205px;border-top:1px solid var(--edge)}#list span,.legend{display:none}
-.bar{flex-wrap:wrap;gap:0;padding:4px}.hint{font-size:12px}#bin{padding:7px}.brand b{font-size:18px}header button{padding:5px}.tools button{padding:6px}}
-`;

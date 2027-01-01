@@ -1,3 +1,5 @@
+import { preferences, tokens } from './workspace.js';
+import { displayProfile } from './studio.js';
 import { Board, example, measure, snap, type Sheet, type Reading, type Kind, type Point, type Pin } from './board.js';
 import { paint, fit, hit, zoom, world, type Hit, type Pick } from './paint.js';
 import { layout, instrument, palette, labels, type Label, type Lang } from './panel.js';
@@ -12,6 +14,7 @@ if (typeof document === 'undefined') {
 
 function openEditor(script: string) {
   const board = new Board(example());
+  const prefs = preferences(() => window.localStorage);
   const el = (id: string) => document.getElementById(id)!;
   const btn = (id: string) => el(id) as HTMLButtonElement;
   const t = (id: Label) => labels[id][lang];
@@ -27,7 +30,7 @@ function openEditor(script: string) {
   function draw() {
     if (!frame) frame = requestAnimationFrame(() => {
       frame = 0;
-      paint(canvas, view, preview ?? board.sheet, result, selected, start, cursor, hover);
+      paint(canvas, view, preview ?? board.sheet, result, selected, start, cursor, hover, tokens[prefs.value.theme]);
     });
   }
   function reframe() {
@@ -50,9 +53,12 @@ function openEditor(script: string) {
   function readings() {
     const state: Label = paused ? 'paused' : failed ? 'error' : result ? 'live' : 'pending';
     el('state').textContent = t(state);
+    el('state').dataset.status = state;
     el('pause').textContent = t(paused ? 'play' : 'pause');
     el('pause').classList.toggle('stopped',paused);
     el('data').innerHTML = failed || paused ? '<p>'+t(state)+'</p>' : instrument(board.sheet,result,lang);
+    const scope = el('data').querySelector('.scope');
+    el('trace').replaceChildren(scope ?? document.createTextNode(t(result?.reason ?? state)));
     el('data').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
     refresh();
   }
@@ -157,6 +163,16 @@ function openEditor(script: string) {
     document.documentElement.dir = lang ? 'ltr' : 'rtl';
     document.body.innerHTML = layout(lang);
     canvas = document.querySelector('canvas')!;
+    displayProfile(prefs.value,prefs.status,lang);
+    document.querySelectorAll<HTMLButtonElement>('.profiles button').forEach(b => {
+      b.onclick = () => {
+        const {themeChoice,shapeChoice} = b.dataset;
+        if (themeChoice) prefs.set('theme',themeChoice);
+        if (shapeChoice) prefs.set('shape',shapeChoice);
+        displayProfile(prefs.value,prefs.status,lang);
+        draw();
+      };
+    });
     reset(); observer.observe(canvas); reframe();
     const search = el('search') as HTMLInputElement;
     search.oninput = () => { reset(); el('list').innerHTML = palette(lang,search.value); refresh(); };
