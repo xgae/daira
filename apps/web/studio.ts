@@ -1,3 +1,4 @@
+import { drawMark } from './branding.js';
 import { css, themes, shapes, tokens } from './workspace.js';
 
 const words = {
@@ -26,9 +27,30 @@ export function profileBar(lang: 0|1) {
   }).join('');
   return `<div class="profiles" aria-label="${words.style[lang]}">${framePicker(lang)}<em></em>${choices('theme')}<em></em>${choices('shape')}</div>`;
 }
+// Render at twice the display resolution. Layout changes and simulation results
+// never regenerate the mark. A language switch replaces the header element.
+function updateMark(theme: import('./workspace.js').Profile['theme']) {
+  const header=document.getElementById('brandMark')!;
+  const tab=document.getElementById('tabIcon')!;
+  if (header.dataset.theme===theme && tab.dataset.theme===theme) return;
+  function set(target: HTMLElement, attr: 'src'|'href', size: number) {
+    if (target.dataset.theme===theme) return;
+    const image=document.createElement('canvas');
+    image.width=image.height=2*size;
+    const ctx=image.getContext('2d')!;
+    ctx.scale(2,2);
+    drawMark(ctx,theme,size);
+    target.setAttribute(attr,image.toDataURL());
+    target.dataset.theme=theme;
+  }
+  set(header,'src',40);
+  set(tab,'href',16);
+}
+
 export function displayProfile(profile: Readonly<import('./workspace.js').Profile>, status: string, lang: 0|1) {
   const root=document.documentElement;
   Object.assign(root.dataset,profile);
+  updateMark(profile.theme);
   document.querySelectorAll<HTMLButtonElement>('.profiles button').forEach(b=>{
     b.setAttribute('aria-pressed', String(b.dataset.themeChoice===profile.theme || b.dataset.shapeChoice===profile.shape));
   });
@@ -51,7 +73,7 @@ button:disabled{opacity:.4;cursor:default}button:enabled:is(:hover,[aria-pressed
 button,header,.brand,.tools,.bar,.zooms,.hint,footer,.legend,.levels,h2,h3,label,.profiles{display:flex;align-items:center}
 header{gap:8px;font-size:14px;padding:0 3px;min-height:43px}
 .brand{gap:9px;color:var(--accent);margin-inline-end:14px}.brand b{font-size:23px;color:var(--ink)}
-.brand svg{height:32px;width:32px;stroke-width:2.2}.brand span{display:none}
+.brand img{inline-size:40px;block-size:40px;border-radius:23%;flex:none}.brand span{display:none}
 #clear,.tools,.profiles,#language{background:var(--panel);border:var(--line)}
 .tools,.profiles{padding:2px;border-radius:calc(var(--r) + 2px)}.tools button{padding:6px}
 #pause{background:var(--accent);color:var(--onAccent);padding-inline:16px;min-width:98px}
@@ -219,7 +241,7 @@ dialog .profiles{flex-wrap:wrap}
 [data-frame=glass][data-layout=studio] #bin h2,[data-frame=glass] #data h2{font-size:19px;margin-block:2px 15px}
 [data-frame=glass] #data h3{font-size:14px;margin-block-start:20px}
 [data-frame=glass] .ok{border-block-start:1px solid var(--seam);padding-block-start:10px}
-[data-frame=glass] .brand svg{color:var(--ink);filter:drop-shadow(0 0 6px var(--edge-light))}
+[data-frame=glass] .brand img{box-shadow:0 0 0 1px var(--edge-light),0 2px 10px var(--light)}
 [data-frame=glass] .brand b{font-size:24px}
 [data-frame=glass] #list button:is(:hover,[aria-pressed=true]){background:linear-gradient(90deg,var(--edge-light),var(--light));color:var(--ink)}
 [data-frame=glass][data-theme=lab-bench] #pause{background:linear-gradient(122deg,#faf5ff,#c8bcff 67%,#b4a3ff)}
