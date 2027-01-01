@@ -32,7 +32,8 @@
 | T-0027 | Day 4 editor checks and release notes | Fajer | merged via PR #28 | `agent/T-0027-editor-evidence` |
 | T-0028 | Shared editor and native host requirements | Fajer | merged via PR #29 | `agent/T-0028-workspace-rules` |
 | T-0029 | Appearance preferences and signal meanings | Fajer | merged via PR #30 | `agent/T-0029-workspace-contract` |
-| T-0030 | Theme-aware symbols and signal scope | Fajer | locally verified | `agent/T-0030-schematic` |
+| T-0030 | Theme-aware symbols and signal scope | Fajer | merged via PR #31 | `agent/T-0030-schematic` |
+| T-0031 | Docked Studio and selectable visual profiles | Fajer | in progress | `agent/T-0031-studio` |
 
 ## R1 competition sequence
 
