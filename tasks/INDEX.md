@@ -38,7 +38,8 @@
 | T-0033 | Native asset configuration and preflight | Fajer | merged via PR #34 | `agent/T-0033-host-contract` |
 | T-0034 | Workspace guide and platform audit | Fajer | merged via PR #35 | `agent/T-0034-profile-notes` |
 | T-0035 | Schematic contacts, diodes and gate drawings | Fajer | implementation complete, PR #36 pending browser review | `agent/T-0035-circuit-art` |
-| T-0036 | Independent circuit drawing picker | Fajer | awaiting visual check | `agent/T-0036-drawing-picker` |
+| T-0036 | Independent circuit drawing picker | Fajer | implementation complete, PR #37 pending browser review | `agent/T-0036-drawing-picker` |
+| T-0037 | Selectable workspace panel designs | Fajer | in progress | `agent/T-0037-panel-designs` |
 
 ## R1 competition sequence
 
