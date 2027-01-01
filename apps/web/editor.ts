@@ -1,3 +1,4 @@
+import { drawings, type Drawing } from './symbols.js';
 import { preferences, tokens } from './workspace.js';
 import { displayProfile } from './studio.js';
 import { Board, example, measure, snap, type Sheet, type Reading, type Kind, type Point, type Pin } from './board.js';
@@ -12,9 +13,35 @@ if (typeof document === 'undefined') {
   openEditor(document.currentScript!.textContent!);
 }
 
+function drawingPreferences(access: () => import('./workspace.js').ProfileStorage) {
+  const key='daira.drawing.v1';
+  let value: Drawing = 'schematic';
+  let error: 'memory'|'invalid'|undefined;
+  const valid=(s:string):s is Drawing=>drawings.some(k=>k===s);
+  try {
+    const stored=access().getItem(key);
+    if (stored!==null) {
+      if (valid(stored)) value=stored;
+      else error='invalid';
+    }
+  } catch { error='memory'; }
+  return {
+    get value(){return value;},
+    get error(){return error;},
+    choose(name:string) {
+      if (!valid(name)) { error='invalid'; return; }
+      value=name;
+      try { access().setItem(key,name); error=undefined; }
+      catch { error='memory'; }
+    },
+  };
+}
+
 function openEditor(script: string) {
   const board = new Board(example());
-  const prefs = preferences(() => window.localStorage);
+  const storage = () => window.localStorage;
+  const prefs = preferences(storage);
+  const art = drawingPreferences(storage);
   const el = (id: string) => document.getElementById(id)!;
   const btn = (id: string) => el(id) as HTMLButtonElement;
   const t = (id: Label) => labels[id][lang];
@@ -30,7 +57,7 @@ function openEditor(script: string) {
   function draw() {
     if (!frame) frame = requestAnimationFrame(() => {
       frame = 0;
-      paint(canvas, view, preview ?? board.sheet, result, selected, start, cursor, hover, tokens[prefs.value.theme]);
+      paint(canvas, view, preview ?? board.sheet, result, selected, start, cursor, hover, tokens[prefs.value.theme],art.value);
     });
   }
   function reframe() {
@@ -175,9 +202,21 @@ function openEditor(script: string) {
       parent.insertBefore(el('dock'),parent.querySelector(mode==='focus'?'.zooms':'.profiles'));
       el('mode').querySelector('span')!.textContent=t(mode==='focus'?'studio':'focus');
       if (prefs.value.layout !== mode) prefs.set('layout',mode);
-      displayProfile(prefs.value,prefs.status,lang);
+      displayProfile(prefs.value,art.error ?? prefs.status,lang);
       draw();
     }
+    const picker=el('drawing') as HTMLSelectElement;
+    function showArt() {
+      picker.value=art.value;
+      root.dataset.drawing=art.value;
+    }
+    picker.onchange=()=>{
+      art.choose(picker.value);
+      showArt();
+      displayProfile(prefs.value,art.error ?? prefs.status,lang);
+      draw();
+    };
+    showArt();
     setLayout(prefs.value.layout);
     btn('mode').onclick=()=>setLayout(prefs.value.layout==='focus'?'studio':'focus');
     btn('inspect').onclick=()=>{
@@ -228,7 +267,7 @@ function openEditor(script: string) {
         const {themeChoice,shapeChoice} = b.dataset;
         if (themeChoice) prefs.set('theme',themeChoice);
         if (shapeChoice) prefs.set('shape',shapeChoice);
-        displayProfile(prefs.value,prefs.status,lang);
+        displayProfile(prefs.value,art.error ?? prefs.status,lang);
         draw();
       };
     });

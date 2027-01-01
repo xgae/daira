@@ -211,15 +211,18 @@ test('real editor callbacks never restart or message the worker for appearance c
     getElementById:element, querySelector:element, createTextNode:String,
     querySelectorAll:q=>q==='.profiles button'?choices:[],
   };
+  const store=new Map([['daira.drawing.v1','etched']]);
+  const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
   runInNewContext(code, {
     document, Blob, URL, Worker, ResizeObserver:class { observe(){} disconnect(){} },
-    requestAnimationFrame:()=>1, clearTimeout(){}, window:{ setTimeout:()=>1 },
+    requestAnimationFrame:()=>1, clearTimeout(){}, window:{ localStorage, setTimeout:()=>1 },
   });
   assert.equal(events.length,2);
   assert.equal(events[0],'start');
   const initial = JSON.parse(events[1]);
   assert.deepEqual(Object.keys(initial).sort(),['id','sheet']);
   const root=document.documentElement.dataset;
+  assert.equal(root.drawing,'etched');
   for (const layout of ['focus','studio']) {
     element('mode').onclick();
     assert.equal(root.layout,layout);
@@ -231,11 +234,36 @@ test('real editor callbacks never restart or message the worker for appearance c
       if (shapeChoice) assert.equal(root.shape,shapeChoice);
     }
   }
+  const drawing=element('drawing');
+  for (const name of ['logic','phosphor','traces','graphite','etched','paper','schematic']) {
+    drawing.value=name;
+    drawing.onchange();
+    assert.equal(root.drawing,name);
+    assert.equal(store.get('daira.drawing.v1'),name);
+    assert.equal(root.layout,'studio');
+    assert.equal(root.theme,'daylight-classroom');
+    assert.equal(events.length,2);
+  }
+  drawing.value='unexpected';
+  drawing.onchange();
+  assert.equal(root.drawing,'schematic');
   assert.equal(events.length,2);
   element('pause').onclick();
   assert.equal(events[2],'stop');
+  drawing.value='logic';
+  drawing.onchange();
+  assert.equal(root.drawing,'logic');
+  assert.equal(store.get('daira.drawing.v1'),'logic');
+  assert.deepEqual([...store.keys()].sort(),['daira.appearance.v1','daira.drawing.v1']);
   element('mode').onclick();
   assert.equal(events.length,3);
+  for (const name of ['paper','schematic','traces','phosphor','logic','graphite','etched']) {
+    drawing.value=name;
+    drawing.onchange();
+    assert.equal(root.drawing,name);
+    assert.equal(root.layout,'focus');
+    assert.equal(events.length,3);
+  }
   element('pause').onclick();
   assert.equal(events[3],'start');
   assert.deepEqual(JSON.parse(events[4]).sheet,initial.sheet);

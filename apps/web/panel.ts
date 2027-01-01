@@ -1,3 +1,4 @@
+import { drawings } from './symbols.js';
 import { styles, profileBar } from './studio.js';
 import { conflicts, level, signals } from './workspace.js';
 import { outline } from './paint.js';
@@ -65,6 +66,18 @@ export function palette(lang: Lang, term: string, exact?: Kind) {
     '<p>'+labels.none[lang]+'</p>';
 }
 
+export const drawingLabels = {
+  schematic:['مخطط كهربائي','Schematic'], traces:['مسارات مضيئة','Signal tracks'],
+  graphite:['غرافيت','Graphite'], logic:['بوابات ملوّنة','Colour gates'],
+  phosphor:['شاشة فسفورية','Phosphor screen'], etched:['شرائح بنفسجية','Violet chips'],
+  paper:['ورق الرسم','Drawing paper'],
+} as const;
+function drawingPicker(lang: Lang) {
+  const name=['رسم الدائرة','Circuit drawing'][lang];
+  return `<label class="art" title="${name}">${glyph('M3 5H10V12H3ZM14 12H21V19H14ZM10 8H18V12M6 12V16H14')}
+    <select id="drawing" aria-label="${name}">${drawings.map(v=>'<option value="'+v+'">'+drawingLabels[v][lang]+'</option>').join('')}</select></label>`;
+}
+
 function scope(table: NonNullable<Reading['table']>, title: string) {
   const start = Math.floor(table.activeRow/16)*16;
   const rows = table.rows.slice(start,start+16);
@@ -119,6 +132,7 @@ export function layout(lang: Lang) {
     <div id="list">${palette(lang,'')}</div>
     <label>${t('arity')} <select id="count"><option>2</option><option>3</option><option>4</option></select></label></aside>
     <section><div class="bar"><strong>${t('board')}</strong><span id="state" role="status"></span>
+    ${drawingPicker(lang)}
     <div class="zooms" dir="ltr">${button('zoomOut')}<b id="scale"></b>${button('zoomIn')}${button('fit')}</div></div>
     <div class="desk"><canvas dir="ltr" tabindex="0" aria-label="${t('board')}"></canvas></div>
     <div class="hint"><span id="hint" role="status"></span><button hidden id="cancel">${t('cancel')} ×</button></div><div id="trace"></div></section>
@@ -160,6 +174,16 @@ export function commands(lang: Lang) {
 }
 
 const compact = `
+.art{position:relative;padding:0;border:0;min-inline-size:0}
+.art svg{position:absolute;inset-inline-start:9px;color:var(--accent);pointer-events:none}
+.art select{color:var(--ink);font:inherit;padding-block:5px;padding-inline:30px 6px;cursor:pointer;max-inline-size:100%}
+.art option{background:var(--panel);color:var(--ink)}
+[data-layout=focus] .art{order:1}
+@media(max-width:1180px){.bar strong{display:none}}
+@media(max-width:980px){.art svg{display:none}.art select{padding-inline:3px;font-size:12px}}
+@media(max-width:680px){.art{flex:1;min-inline-size:90px}.art select{inline-size:100%}.bar{flex-wrap:wrap}}
+@media(max-width:430px){.bar{row-gap:3px}#state{font-size:11px}.zooms b{font-size:11px;min-width:24px}}
+
 #dock,.query,.choices,#matches nav{display:flex;align-items:center;gap:6px}
 #open,#mode,#inspect{border:var(--line);font-size:13px;background:var(--panel);color:var(--accent);padding:7px 10px}
 #open:hover,#mode:hover,#inspect:hover{background:var(--tint)}
@@ -196,7 +220,7 @@ dialog::backdrop{background:#02051699}.query svg{width:24px}.query input{font-si
   :root:not([data-inspect=true]) #data{display:none}main{display:block;overflow:visible}section{height:100%}
   [data-layout=focus] #data{inset-block-start:auto}
   .bar{gap:5px}#open,#mode,#inspect{padding:7px;font-size:12px}
-  [data-layout=focus] .bar{flex-wrap:nowrap}[data-layout=focus] .zooms{display:none}
+  [data-layout=focus] .bar{flex-wrap:wrap}[data-layout=focus] .zooms{display:none}
   #trace{max-height:25dvh}footer{min-height:20px}.hint{min-height:30px}
 }
 @media(max-width:550px){
