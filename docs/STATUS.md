@@ -1,8 +1,8 @@
 # DAIRA status
 
 **Release:** R0 complete. Preparing the official competition build.
-**State:** R1 interactive preview through PR #27. Open `dist/DAIRA.html` from disk. [Try it and check the results](FEATURES.md).
-**Last updated:** 2026-12-31
+**State:** R1 workspace preview through PR #34. Open `dist/DAIRA.html` from disk. [Controls, file audit and native plan](FEATURES.md).
+**Last updated:** 2027-01-01
 
 ## Baseline
 - Windows, Node v22.24.0, npm 10.9.9, git 2.56.1; `engines.node` `>=22`; `.npmrc` `engine-strict=true`.
@@ -38,6 +38,7 @@
 - [x] T-0020 to T-0021 (#21–22) recorded Day 3 and moved three teacher reviews to the classroom release gate under D-23. Day 4 began with 184 tests passing at `f731d5d`.
 - [x] T-0022 to T-0025 (#23–26) added an Arabic and English editor, circuit history, wiring, seven gate types, digital indicators and automatic tables using the real worker. [CI](https://github.com/xgae/daira/actions/runs/52992727563).
 - [x] T-0026 (#27) fixed selected wire ends, overlapping gate input lanes and cropped return wires. `npm run check` passed 205 tests locally. [Merged CI at 0285515](https://github.com/xgae/daira/actions/runs/52993551083) passed. [Browser results](FEATURES.md#editor-test-evidence).
+- [x] T-0028 to T-0033 (#29–34) added independent themes, shapes, Studio, Focus, bilingual commands, signal traces and native staging. Baseline at `053fb0c` passed 205 tests. `npm run check` now passes 217. [Merged build 683d4cd](https://github.com/xgae/daira/actions/runs/53065653731). [Brave and Chrome checks](FEATURES.md#workspace-test-evidence).
 
 ## In progress
 - Preview only. Closing or refreshing loses edits. Table generation requires a complete combinational circuit with one to eight switches and at least one indicator.
@@ -50,7 +51,7 @@
 - Extract cycle detection from the growing kernel in a separate card. The 64-loop stress case is longer than a frame on the development laptop. Keep it off the UI thread.
 - `kernel.test.ts` is 376 lines; keep new tests in new files.
 - PR #1 predates the CI workflow.
-- [School trials](MANUAL_QA.md), Edge, Helium, USB, network capture and native parity remain unverified. Dense wires may overlap. Manual bends, rotation and group editing remain.
+- [School trials](MANUAL_QA.md), this redesign in Helium and Edge, USB, traffic capture and native apps remain unverified. Dense wires may overlap. Manual bends, rotation and group editing remain.
 - One local check during T-0016 exceeded five seconds on the 600,000-toggle test. It passed in isolation and on subsequent full checks without timeout or test changes. Monitor on slower machines.
 
 ## Needs the human
