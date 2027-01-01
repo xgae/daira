@@ -1,3 +1,4 @@
+import { stars, surface, symbol, type Drawing } from './symbols.js';
 import { conflicts, level, signals, tokens, type Palette } from './workspace.js';
 import { key, pins, snap, type Part, type Point, type Pin, type Sheet, type Reading } from './board.js';
 
@@ -131,8 +132,10 @@ function grid(c: CanvasRenderingContext2D, p: Palette, k: number) {
 
 export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Reading | undefined,
   pick: Pick, start: Pin | undefined, cursor: Point | undefined, hover: Pin | undefined,
-  p: Palette = tokens['daylight-classroom']) {
-  const {ink,canvas:paper,accent} = p;
+  theme: Palette = tokens['lab-bench'], drawing: Drawing = 'schematic') {
+  const p=surface(drawing);
+  const {ink,canvas:paper} = p;
+  const accent=drawing==='paper'?p.accent:theme===tokens['daylight-classroom']?p.accent:theme.accent;
   const shorted = conflicts(sheet,r);
   const state = (pin: string) => level(r?.values[pin], shorted.has(pin));
   const colorOf = (pin: string) => p[state(pin) ?? 'muted'];
@@ -144,8 +147,14 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   }
   c.setTransform(d,0,0,d,0,0);
   c.fillStyle = paper; c.fillRect(0,0,w,h);
+  if (drawing==='logic') stars(c,w,h);
   c.translate(v.x,v.y); c.scale(v.k,v.k);
-  c.fillStyle = grid(c,p,v.k); c.fillRect(-v.x/v.k,-v.y/v.k,w/v.k,h/v.k);
+  if (drawing!=='logic') { c.fillStyle = grid(c,p,v.k); c.fillRect(-v.x/v.k,-v.y/v.k,w/v.k,h/v.k); }
+  if (drawing==='phosphor') {
+    c.save(); c.setTransform(d,0,0,d,0,0);
+    c.fillStyle='#91ffd00a'; for (let i=0;i<h;i+=4) c.fillRect(0,i,w,1);
+    c.restore();
+  }
   c.lineJoin = c.lineCap = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const stroke = (points: Point[], color: string, width = 2.5) => {
     c.beginPath(); c.strokeStyle = color; c.lineWidth = width;
@@ -153,7 +162,7 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   };
   const circle = (x: number,y: number,size: number,fill: string,border: string) => {
     c.beginPath(); c.arc(x,y,size,0,Math.PI*2); c.fillStyle = fill; c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = border; c.stroke();
+    c.lineWidth = 1.6; c.strokeStyle = border; c.stroke();
   };
   const label = (s: string,x: number,y: number,size=15,color=ink) => {
     c.font = 'bold ' + size + 'px Arial'; c.fillStyle = color; c.fillText(s,x,y);
@@ -161,8 +170,9 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   // Wire ends must remain continuous right up to a selected pin.
   const selected = typeof pick === 'string' && sheet.parts.find(p => p.id === pick);
   if (selected) {
-    c.fillStyle = p.tint; c.strokeStyle = accent; c.lineWidth = 1.6;
-    c.beginPath(); c.roundRect(selected.x-70,selected.y-58,140,116,12); c.fill(); c.stroke();
+    c.fillStyle = accent+'0e'; c.strokeStyle = accent; c.lineWidth = 1.4;
+    c.beginPath(); c.roundRect(selected.x-70,selected.y-61,140,122,3); c.fill();
+    c.setLineDash([5,5]); c.stroke(); c.setLineDash([]);
   }
   const wires = paths(sheet, sheet.parts.flatMap(pins));
   wires.forEach((line,i) => {
@@ -170,7 +180,11 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
     const cue = value && signals[value];
     stroke(line,pick === i ? accent : paper, pick === i ? 10 : 8);
     c.setLineDash(cue?.dash ?? []);
-    stroke(line,colorOf(pin),cue?.width ?? 2);
+    const grey=drawing==='graphite' && (value==='high'||value==='low');
+    stroke(line,grey ? p.muted : colorOf(pin),(cue?.width ?? 2)*(drawing==='logic' ? .85 : .63));
+    if (drawing==='traces' && value==='high' && v.k>.55) {
+      c.lineCap='butt'; c.setLineDash([4,16]); stroke(line,p.high,5); c.lineCap='round';
+    }
     c.setLineDash([]);
   });
   for (const {x,y,source} of branches(sheet,wires)) {
@@ -183,41 +197,17 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
   }
   for (const part of sheet.parts) {
     const {x,y,id,kind} = part;
+    if (Math.abs(v.x+v.k*x-w/2)>w/2+v.k*80 || Math.abs(v.y+v.k*y-h/2)>h/2+v.k*80) continue;
     c.save(); c.translate(x,y);
     const contacts = pins(part);
     for (const t of contacts) {
       const input = t.pin !== 'Y';
-      stroke([{x:t.x-x,y:t.y-y},{x:input ? -10 : 10,y:t.y-y}],colorOf(t.key));
+      if (kind!=='SWITCH' && kind!=='LED') {
+        stroke([{x:t.x-x,y:t.y-y},{x:input ? -10 : 10,y:t.y-y}],drawing==='logic'?colorOf(t.key):p.muted,1.55);
+      }
     }
     const output = contacts.at(-1)!.key;
-    const val = state(output), color = colorOf(output);
-    if (kind === 'SWITCH') {
-      const on = part.value === 1;
-      c.beginPath(); c.roundRect(-39,-21,78,42,21);
-      const track = on ? p.high : p.low;
-      c.fillStyle = p.raised; c.fill(); c.strokeStyle = track; c.lineWidth = 2; c.stroke();
-      circle(on ? 17 : -17,0,13,track,track);
-      label(String(part.value),on ? -17 : 17,1,19,track);
-      label(id,0,-40,15,p.muted);
-    } else if (kind === 'LED') {
-      circle(0,0,27,p.panel,color);
-      circle(0,0,20,val === 'high' ? p.high : p.raised,color);
-      if (val === 'high') for (let i=-1;i<=1;i++) {
-        stroke([{x:i*15,y:-32},{x:i*19,y:-41}],color,3);
-      }
-      label(val ? signals[val].badge : '·',0,1,21,val === 'high' ? paper : color); label(id,0,46,15,p.muted);
-    } else {
-      const {path,base,invert} = outline(kind);
-      c.save();
-      if (invert && base !== 'NOT') c.translate(-6,0);
-      if (contacts.length === 5) c.scale(1,1.25);
-      c.fillStyle = p.raised; c.strokeStyle = accent; c.lineWidth = 2.5;
-      const body = new Path2D(path); c.fill(body); c.stroke(body);
-      c.restore();
-      if (invert) circle(34,0,5.5,p.panel,accent);
-      label(kind,base === 'NOT' ? -12 : invert ? -5 : 0,1,base === 'NOT' ? 11 : 13);
-      label(id,0,-49,14,p.muted);
-    }
+    symbol(c,part,state(output),drawing,p,outline);
     for (const pin of contacts) {
       const value = state(pin.key), tint = colorOf(pin.key);
       const px = pin.x-x, py = pin.y-y;
@@ -226,7 +216,7 @@ export function paint(canvas: HTMLCanvasElement, v: View, sheet: Sheet, r: Readi
         c.save(); c.translate(px,py); c.rotate(Math.PI/4);
         c.fillStyle = paper; c.fillRect(-5,-5,10,10); c.strokeStyle = tint;
         c.lineWidth = 2; c.strokeRect(-5,-5,10,10); c.restore();
-      } else circle(px,py,5,value === 'high' ? tint : paper,tint);
+      } else circle(px,py,drawing==='logic'?3:4,value==='high' ? tint : paper,tint);
       if (value === 'conflict') { circle(px,py,7,tint,tint); label('!',px,py,14,paper); }
       if (value === 'unknown') label('×',px,py,15,tint);
     }
