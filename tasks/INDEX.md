@@ -29,7 +29,8 @@
 | T-0024 | Bilingual editor controls and live instrument | Fajer | merged via PR #25 | `agent/T-0024-editor-panels` |
 | T-0025 | Interactive offline circuit editor | Fajer | merged via PR #26 | `agent/T-0025-interactive-editor` |
 | T-0026 | Readable pin connections and editing feedback | Fajer | merged via PR #27 | `agent/T-0026-selection-polish` |
-| T-0027 | Day 4 editor checks and release notes | Fajer | locally verified | `agent/T-0027-editor-evidence` |
+| T-0027 | Day 4 editor checks and release notes | Fajer | merged via PR #28 | `agent/T-0027-editor-evidence` |
+| T-0028 | Shared editor and native host requirements | Fajer | in progress | `agent/T-0028-workspace-rules` |
 
 ## R1 competition sequence
 
