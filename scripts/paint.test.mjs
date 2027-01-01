@@ -114,3 +114,74 @@ test('fit keeps the outermost return wire inside a short canvas', () => {
     assert.ok(y+k*p.y >= 5 && y+k*p.y <= 395);
   }
 });
+
+test('schematic gates have the right mark, output bubble and independent gate colour', async () => {
+  const { gateArt } = await import('../apps/web/dist/symbols.js');
+  const types = ['NOT','AND','OR','XOR','NAND','NOR','XNOR'];
+  const art = types.map(k=>gateArt(k,2));
+  assert.deepEqual(art.map(a=>a.mark),['1','&','≥1','=1','&','≥1','=1']);
+  assert.deepEqual(art.map(a=>a.invert),[true,false,false,false,true,true,true]);
+  assert.equal(new Set(art.map(a=>a.ink)).size,7);
+  // Three highs have odd parity. "=1" would incorrectly promise exactly one.
+  assert.equal(gateArt('XOR',3).mark,'XOR');
+  assert.equal(gateArt('XNOR',4).mark,'XOR');
+});
+
+test('the diode emits only for a measured high, and switch contacts follow the actual source', async () => {
+  const { indicator, lever } = await import('../apps/web/dist/symbols.js');
+  assert.deepEqual(['high','low','unknown','floating','conflict',undefined].map(indicator),
+    [true,false,false,false,false,false]);
+  assert.equal(lever(1).y,0);
+  assert.ok(lever(0).y<0);
+  for (const part of example().parts) for (const pin of pins(part)) {
+    assert.equal(Math.abs(pin.x%10)+Math.abs(pin.y%10),0);
+    assert.equal(hit(example(),pin,1).pin.key,pin.key);
+  }
+});
+
+test('each drawing has a distinct signal colours against its background', async () => {
+  const { drawings, surface } = await import('../apps/web/dist/symbols.js');
+  assert.deepEqual(drawings,['schematic','traces','graphite','logic','phosphor','etched','paper']);
+  for (const drawing of drawings) {
+    const p=surface(drawing);
+    assert.equal(new Set([p.high,p.low,p.floating,p.conflict,p.unknown,p.canvas]).size,6);
+  }
+  assert.equal(surface('schematic').canvas,'#000000');
+  assert.equal(surface('traces').grid,'#181818');
+});
+
+test('every drawing renders real high, low, paused and disconnected indicators', async t => {
+  const {paint} = await import('../apps/web/dist/paint.js');
+  const {measure, Board} = await import('../apps/web/dist/board.js');
+  const {drawings} = await import('../apps/web/dist/symbols.js');
+  const labels=[], paths=[];
+  const context={
+    arc(){},beginPath(){},createPattern(){return {};},fill(){},lineTo(){},fillRect(){},strokeRect(){},
+    createRadialGradient(){return {addColorStop(){}};},translate(){},rotate(){},scale(){},
+    setLineDash(){},save(){},restore(){},setTransform(){},stroke(){},fillText(s){labels.push(s);},
+  };
+  const canvas={clientWidth:900,clientHeight:500,getContext:()=>context};
+  const env={document:{createElement:()=>({getContext:()=>context})}, devicePixelRatio:1,
+    Path2D:class {constructor(d){paths.push(d);}}};
+  for (const [k,v] of Object.entries(env)) {
+    const old=Object.getOwnPropertyDescriptor(globalThis,k);
+    Object.defineProperty(globalThis,k,{value:v,configurable:true});
+    t.after(()=>{if(old) Object.defineProperty(globalThis,k,old); else delete globalThis[k];});
+  }
+  for (const style of drawings) {
+    const b=new Board(example());
+    const render=(reading)=>{
+      labels.length=paths.length=0;
+      paint(canvas,fit(b.sheet,900,500),b.sheet,reading,undefined,undefined,undefined,undefined,undefined,style);
+      assert.ok(!paths.some(d=>/NaN|undefined/.test(d)));
+      assert.ok(labels.includes('S') && labels.includes('C'));
+      return labels.filter(v=>['1','0','·','Z'].includes(v)).slice(-2);
+    };
+    assert.deepEqual(render(measure(b.sheet)),['1','0'],style);
+    b.toggle('B');
+    assert.deepEqual(render(measure(b.sheet)),['0','1'],style);
+    assert.deepEqual(render(undefined),['·','·'],style);
+    b.cut(4);
+    assert.deepEqual(render(measure(b.sheet)),['Z','1'],style);
+  }
+});
