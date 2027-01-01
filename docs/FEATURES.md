@@ -13,20 +13,53 @@
 
 For developers, run `npm ci` on a clean checkout with Node 22 and then `npm run check`. Use `npm run build` to regenerate the two HTML files. Only the development environment needs packages. The student preview uses just `DAIRA.html`.
 
+## Choose the circuit drawing and panels
+
+A fresh profile opens the **Schematic** drawing with **Glass**, **Lab Bench**, **Studio** and **Soft** corners. The five choices are independent.
+
+Use **رسم الدائرة** (Circuit drawing) above the grid in Studio or below it in Focus. The parts list and command results follow the selected symbols.
+
+| Arabic | English | What changes |
+| --- | --- | --- |
+| مخطط كهربائي | Schematic | Black square grid, switch blades, rectangular gates, junctions and diode indicators |
+| مسارات مضيئة | Signal tracks | High wires have short bright bars at closer zoom |
+| غرافيت | Graphite | Neutral lines with signal weight, colour on terminals and value badges |
+| بوابات ملوّنة | Colour gates | Each gate family gets its own outline on a star field. Read the wire and terminal for the signal. |
+| شاشة فسفورية | Phosphor screen | Green screen, fine scan lines and curved gates |
+| شرائح بنفسجية | Violet chips | Raised violet gate packages with input and output pins |
+| ورق الرسم | Drawing paper | Pale grid and dark rectangular gates |
+
+Use **نمط الواجهة** (Interface style) beside the colour swatches, or in **الأوامر** (Ctrl+K). Choose **زجاج** (Glass), **شريط جانبي** (Icon rail), **لوحات داكنة** (Sidebar), **طرفية** (Terminal), **أجهزة القياس** (Instruments) or **بسيط** (Plain). Try Instruments with Violet chips, or Icon rail with Signal tracks. Icon rail shows every part and restores the search when returning to a wider panel. Focus hides the side panels.
+
+## Compare the seven gates
+
+1. Open **أمثلة** (Examples) and choose **البوابات السبع** (Seven gates). In Focus or on a small screen, press Ctrl+K or open Commands and search for **البوابات السبع**. Choosing an example replaces the current board. Ctrl+Z brings it back.
+2. Click A or B. Each row below shows the seven indicators from top to bottom. Only A drives the inverter. All remaining gates share A and B.
+3. Delete an indicator wire. Its reading should become Z and the truth table should disappear until the circuit is complete again. Undo, change the drawing and verify the same readings. Try Focus or zoom in to inspect small details.
+
+| A | B | Q1 NOT | Q2 AND | Q3 NAND | Q4 OR | Q5 NOR | Q6 XOR | Q7 XNOR |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0 | 1 | 0 | 1 | 0 | 1 | 0 | 1 |
+| 0 | 1 | 1 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 0 | 0 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 1 |
+
+This example sends a board of 16 parts and 20 wires to the same simulation worker as a circuit built by hand. Diode indicators report logic levels. The drawings do not model analogue currents, resistors, batteries or physical chip pinouts.
+
 ## Mix the workspace controls
 
-Start with **Lab Bench**, **Studio** and **Soft**. Change any one of the three controls independently. On a small screen, use **الأوامر** (Commands) for the same choices.
+On a narrow screen, open **الأوامر** (Commands) for colour, corners, panel designs and examples. The drawing picker stays on the board toolbar.
 
 1. Choose a colour swatch for `data-theme` and an outline for `data-shape`. Try **Midnight Navy** with **Round** or **Phosphor** with **Square**. **Daylight Classroom** gives a light background. Shape changes the controls. Gate symbols keep their electrical meaning.
 2. In **Studio**, the parts rail starts on the right in Arabic. Results sit on the left. The lower strip plots measured indicator bits in truth-table order. It shows the block of up to 16 rows containing the active row. For the half adder, read S as 0110 and C as 0001. The horizontal axis counts rows, with no time or voltage scale.
 3. Set **التركيز** (Focus) for a full canvas. Open **Commands** with Ctrl+K or the button. Enter **و** or **AND**, press Enter, then click a clear space on the grid. **Results** should show unconnected inputs and withhold the table. Undo the placement. Switch back to **Studio**. The table and trace should return.
 4. Pause, try other colours and layouts, then resume. Measurements must stay hidden until Run. Try **EN**. The controls mirror while pin coordinates and table bits keep their order.
-5. Reload only after finishing your work. The editor saves theme, layout and corner shape when local storage works. A storage warning means the preferences could be temporary or unreadable. Language and circuit edits last for the session only.
+5. Reload only after finishing your work. The editor saves theme, layout, corner shape, drawing and panel design when local storage works. A storage warning means the preferences could be temporary or unreadable. Language and circuit edits last for the session only.
 
 | Signal | Meaning in every theme and layout |
 | --- | --- |
-| Green **1** | HIGH, heavier solid wire |
-| Blue **0** | LOW, thinner solid wire |
+| Green **1** | HIGH, heavier solid wire and filled terminal |
+| Blue **0** | LOW, thinner solid wire and open terminal |
 | Amber **X** | Unknown, dashed |
 | Violet **Z** | Floating, dotted |
 | Red **!** | Conflicting drivers on this net, dash-dot. This is a diagnostic on top of the four logic values. Downstream unknowns retain X. |
@@ -41,15 +74,16 @@ The editor refuses direct output-to-output joins. The conflict test supplies a s
 | [tsconfig.json](../tsconfig.json) and [vitest.config.ts](../vitest.config.ts) | Unchanged strict core and Node test configuration. Web type checks and separate web tests run through [package.json](../package.json). No lockfile or library changes. |
 | [apps/web/board.ts](../apps/web/board.ts) | Unchanged circuit and undo history. The worker uses `measure` to call `evaluateDigital` and `digitalTable` from the public package. |
 | [apps/web/editor.ts](../apps/web/editor.ts) | Owns the canvas, DOM, keyboard, profile selection and worker lifecycle. Requests carry only a revision ID and sheet. A five-second watchdog stops a stalled worker. Appearance handlers update attributes and schedule drawing. Resizing can refit the view. |
-| [apps/web/workspace.ts](../apps/web/workspace.ts) | Validates three settings under `daira.appearance.v1`, defines colour tokens, badges, stroke widths and conflict mapping. The editor injects browser storage via `preferences(() => window.localStorage)`. |
-| [apps/web/studio.ts](../apps/web/studio.ts) | Applies root data attributes, profile controls, dock sizes and logical CSS. |
-| [apps/web/panel.ts](../apps/web/panel.ts) | Builds bilingual panels, Focus styles, native HTML dialog, search results, table and row traces. |
-| [apps/web/paint.ts](../apps/web/paint.ts) | Draws the selected palette and measured states. Grid spacing changes between 10, 20 and 40 drawing units with zoom. |
+| [apps/web/workspace.ts](../apps/web/workspace.ts) | Validates theme, layout and shape under `daira.appearance.v1`, defines colour tokens, badges, stroke widths and conflict mapping. The editor uses the same storage interface for drawing and frame choices under `daira.drawing.v1` and `daira.frame.v1`. |
+| [apps/web/studio.ts](../apps/web/studio.ts) | Applies root data attributes, six panel designs, profile controls, dock sizes and logical CSS. |
+| [apps/web/panel.ts](../apps/web/panel.ts) | Provides the editable seven-gate example and matching palette icons. Builds bilingual panels, Focus styles, native HTML dialog, search results, table and row traces. |
+| [apps/web/symbols.ts](../apps/web/symbols.ts) | Draws switches, indicators, gates, chip outlines and compact labels for the seven drawings. Scales stroke patterns to preserve diagnostic gaps. |
+| [apps/web/paint.ts](../apps/web/paint.ts) | Combines the selected drawing with measured states and the theme selection accent. Grid spacing changes between 10, 20 and 40 drawing units with zoom. |
 | [scripts/workspace.test.mjs](../scripts/workspace.test.mjs) and [panel.test.mjs](../scripts/panel.test.mjs) | Exercise 24 profile combinations, storage faults, contrast, conflicts, traces, bilingual search and layout controls. |
 | [scripts/build-offline.mjs](../scripts/build-offline.mjs) | Builds and checks the single file, exercises the real packaged worker and counts worker events from the packaged editor handlers in an instrumented document. |
 | [apps/native/hosts.json](../apps/native/hosts.json) and [scripts/host-assets.mjs](../scripts/host-assets.mjs) | Define target languages, views and package types. Stage the same editor per target and check byte equality. Native build projects remain planned. |
 
-Keep the UI and storage interface in `apps/web` while every host uses the same file. A separate `packages/ui` or `packages/platform-storage` would currently have one consumer. Use a persistent app-local origin where available. If host preferences are needed, expose only the appearance key through a preloaded cache implementing `ProfileStorage.getItem/setItem`. Report failed writes. Keep file access, printing and lifecycle services outside the worker.
+Keep the UI and storage interface in `apps/web` while every host uses the same file. A separate `packages/ui` or `packages/platform-storage` would currently have one consumer. Use a persistent app-local origin where available. If host preferences are needed, expose only the three appearance keys through a preloaded cache implementing `ProfileStorage.getItem/setItem`. Report failed writes. Keep file access, printing and lifecycle services outside the worker.
 
 ### How the private crops were used
 
@@ -57,14 +91,14 @@ Only the owner's 14 local screenshots informed the visual design. The short iden
 
 | Crops | Role |
 | --- | --- |
-| 53f3d1, 74e9a5, da4807, e0f7ee | Grid density, wire routing, junctions and signal states |
-| b9c8e8 | Gate silhouettes and truth rows |
-| 8e5c9f, 491143, f3fcb7 | Compact navigation rail and inspector proportions |
+| 53f3d1, 74e9a5, da4807, e0f7ee | Black grid, switch contacts, rectangular symbols, LEDs, wire routing, signal states and comparison board |
+| b9c8e8 | Colour gate silhouettes, circular terminals and a star field |
+| 8e5c9f, 491143, f3fcb7 | Glass panels, compact navigation rail, inspector proportions and grouped readings |
 | 35c048, b020d1 | Collapsed controls and button corners, respectively |
 | ecfae4 | Minimal keyboard command interface |
-| 748021, e8c39c, 640ca5 | Phosphor traces, navy swatches and violet accents, respectively |
+| 748021, e8c39c, 640ca5 | Phosphor display, navy swatches and violet gate packages, respectively |
 
-Keep wiring readable. Omit glow, faint control edges, promotional banners and decorative artwork over the grid.
+Keep wiring readable. Confine light effects to the small illuminated indicator and panel edges. Keep banners, imported images and decorative components off the board.
 
 ## Native packaging plan
 
@@ -108,7 +142,7 @@ Open `dist/DAIRA-engine-check.html` to compare 26 measurements against independe
 | E8 | todo | Export drawings and print an A4 circuit. |
 | E9 | todo | Projector contrast and scaling. |
 | E10 | todo | Multiple tabs, notes and title block. |
-| E11 | in-progress | [Workspace](../apps/web/workspace.ts) restores theme, layout and control shape where supported. Language resets on reload. Scale, symbols and power-up settings remain. |
+| E11 | in-progress | [Workspace](../apps/web/workspace.ts) restores the theme, layout, shape, panel design and drawing where supported. Language resets on reload. Scale and power-up settings remain. |
 | S1 | in-progress | [Editor](../apps/web/editor.ts) supports live switching, editing, pause and run. Single stepping remains. |
 | S2 | in-progress | [Four logic levels](../packages/core/test/values.test.ts), [gate tables](../packages/core/test/gates-tables.test.ts) and [loop tests](../packages/core/test/kernel-feedback.test.ts). Delays, additional power-up modes and sequential elements remain. |
 | S3 | todo | Physical DC models for the board. |
@@ -118,7 +152,7 @@ Open `dist/DAIRA-engine-check.html` to compare 26 measurements against independe
 | P1 | todo | Supplies, battery and ground. |
 | P2 | in-progress | Binary switch signals. SPDT, SPST, push buttons and keyboard activation remain. |
 | P3 | in-progress | Digital indicators only. Physical LEDs, resistors and probe tools remain. |
-| P4 | in-progress | [Seven gates](../packages/core/test/gates-tables.test.ts) with a one-input inverter and two to four inputs on the others. A second symbol standard remains. |
+| P4 | in-progress | [Seven gates](../packages/core/test/gates-tables.test.ts) with a one-input inverter and two to four inputs on the others. Rectangular and curved [gate drawings](../apps/web/symbols.ts) are available. Formal symbol standard checks remain. |
 | P5 | todo | Verified, data-driven IC packages. |
 | P6 | todo | Flip-flops and ICs. |
 | P7 | todo | Verify whether a seven-segment display is required. |
@@ -137,6 +171,13 @@ Open `dist/DAIRA-engine-check.html` to compare 26 measurements against independe
 | Q4 | in-progress | Bilingual keyboard palette and [contrast checks](../scripts/workspace.test.mjs). Keyboard-only wiring and a full accessibility audit remain. |
 | X1 | todo | Official bilingual releases with verified checksums. Historical archive excluded. |
 | X2 | in-progress | [One editor staged for four native hosts](../apps/native/hosts.json). Native projects, packages, signing and device parity remain. |
+
+## Circuit drawing test evidence
+
+- Starting commit `387cc5b` passed 217 tests. [Merged editor 4839e80](https://github.com/xgae/daira/actions/runs/53189365432) passed 180 Vitest, 2 package, 6 offline and 37 editor tests. [Packaged callback checks](../scripts/build-offline.mjs) count worker starts and messages during appearance changes.
+- The offline HTML on Windows measured 108,900 bytes with SHA-256 `cc20dfd5131410956646727afe7da2aa5b7778f3f5932d9f6725f820ec1dbdb8`. The four staged host inputs matched the HTML byte for byte. The [browser check](../scripts/visual-review.mjs) and [setup](TOOLBELT.md) are separate from the build.
+- Isolated Brave and Chrome on Windows verified the seven-gate rows, switching, keyboard undo, the icon rail search, pause and resume, reload, and the 84 combinations of drawing, panel and language in Studio. Eleven widths from 340 to 1440 CSS pixels were checked for overflow on selected controls. Screenshots include 1× and 2× pixel density. No app HTTP requests were observed. Physical school screens and performance still need testing in Brave, Chrome, Helium and Edge.
+- [Paint tests](../scripts/paint.test.mjs) cover indicator states, label bounds for the comparison board at 37.5% zoom and visible wire pattern gaps at six zooms. At extreme zoom levels use Focus and zoom in to see details.
 
 ## Workspace test evidence
 
